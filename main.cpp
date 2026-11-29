@@ -20,9 +20,21 @@ int main() {
     .setParent(&app)
     .setBackgroundColor(backgroundColor);
 
+    Widget currentSongBar;
+    currentSongBar.setSize(Dim{0, 250}, Dim{1.0f})
+    .setParent(&app)
+    .setBackgroundColor(backgroundColor)
+    .setPosition(Dim{1, -230}, Dim{0});
+
     Widget line;
     line.setSize(Dim{0, 1}, Dim{1.0f})
     .setPosition(Dim{0, 200}, Dim{0})
+    .setParent(&app)
+    .setBackgroundColor(lineColor);
+
+    Widget line2;
+    line2.setSize(Dim{0, 1}, Dim{1.0f})
+    .setPosition(Dim{1, -250}, Dim{0})
     .setParent(&app)
     .setBackgroundColor(lineColor);
 
@@ -51,3 +63,5 @@ int main() {
     app.run();
     return 0;
 }
+
+//67
