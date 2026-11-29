@@ -7,6 +7,8 @@ all: build
 
 build:
 	$(CXX) $(CXXFLAGS) main.cpp -o main
+run:
+	./main
 clean_dep:
 	rm -rf dep/*
 update_dep:
