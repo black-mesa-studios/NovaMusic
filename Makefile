@@ -7,7 +7,8 @@ all: build
 
 build:
 	$(CXX) $(CXXFLAGS) main.cpp -o main
-
+clean_dep:
+	rm -rf dep/*
 update_dep:
 	@mkdir -p dep
 	@if [ -d dep/nyuGUI-cpp/.git ]; then \
