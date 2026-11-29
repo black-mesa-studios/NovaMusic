@@ -4,17 +4,49 @@
 
 int main() {
 
-    HexColor backgroundColor = fromHexRGB(0x121212);
-    HexColor sidebarColor = fromHexRGB(0x202020);
+    std::string fontPath = "fonts/";
+
+    HexColor backgroundColor = fromHexRGB(0x14161a);
+    HexColor lineColor = fromHexRGB(0x3a4048);
+    HexColor sidebarHover = fromHexRGB(0x232a35);
+    HexColor desaturated = fromHexRGB(0x98a1ad);
 
     Root app;
     app.setBackgroundColor(backgroundColor)
     .setTitle("Black Mesa Music");
 
     Widget sidebar;
-    sidebar.setSize(Dim{0, 120}, Dim{1.0f})
+    sidebar.setSize(Dim{0, 200}, Dim{1.0f})
     .setParent(&app)
-    .setBackgroundColor(sidebarColor);
+    .setBackgroundColor(backgroundColor);
+
+    Widget line;
+    line.setSize(Dim{0, 1}, Dim{1.0f})
+    .setPosition(Dim{0, 200}, Dim{0})
+    .setParent(&app)
+    .setBackgroundColor(lineColor);
+
+    TextLabel libraryLabel;
+    libraryLabel.setSize(Dim{0.9f}, Dim{0, 30})
+    .setText("LIBRARY")
+    .setFontSize(12)
+    .setTextColor(desaturated)
+    .setPosition(Dim{0.05f}, Dim{0})
+    .setAlign("left")
+    .setBackgroundColor(backgroundColor)
+    .setParent(&sidebar)
+    .setFontFile(fontPath + "LibraryLabel.ttf");
+
+    TextButton songs;
+    songs.setSize(Dim{0.9f}, Dim{0, 30})
+    .setPosition(Dim{0.05f}, Dim{0, 30})
+    .setText("Songs")
+    .setAlign("left")
+    .setFontFile(fontPath + "LibraryWidget.ttf")
+    .setBackgroundColor(backgroundColor)
+    .setHoverColor(sidebarHover)
+    .setPressedColor(sidebarHover)
+    .setParent(&sidebar);
 
     app.run();
     return 0;
