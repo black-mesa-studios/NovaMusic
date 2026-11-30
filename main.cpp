@@ -60,8 +60,14 @@ int main() {
     .setPressedColor(sidebarHover)
     .setParent(&sidebar);
 
+    ImageLabel album_cover;
+    album_cover.setSize(Dim{0.8f}, Dim{0.3f})
+    .setPosition(Dim{0.1f}, Dim{0.5f})
+    .setImage("icons/DefaultAlbumColor.svg")
+    .setScaleMode(ScaleMode::Fit) //67
+    .setBackgroundColor(backgroundColor)
+    .setParent(&currentSongBar);
+
     app.run();
     return 0;
 }
-
-//67
