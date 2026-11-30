@@ -7,6 +7,7 @@ int main() {
     std::string fontPath = "fonts/";
 
     HexColor backgroundColor = fromHexRGB(0x14161a);
+    HexColor transparentBackground = fromHexRGBA(0x000000);
     HexColor lineColor = fromHexRGB(0x3a4048);
     HexColor sidebarHover = fromHexRGB(0x232a35);
     HexColor desaturated = fromHexRGB(0x98a1ad);
@@ -66,6 +67,50 @@ int main() {
     .setImage("icons/DefaultAlbumColor.svg")
     .setScaleMode(ScaleMode::Fit)
     .setBackgroundColor(backgroundColor)
+    .setParent(&currentSongBar);
+
+    TextLabel title_big;
+    title_big.setSize(Dim{0.9f}, Dim{0, 50})
+    .setPosition(Dim{0.05f}, Dim{0, 245})
+    .setText("Title")
+    .setFontSize(30)
+    .setAlign("left")
+    .setFontFile(fontPath + "LibraryWidget.ttf")
+    .setBackgroundColor(transparentBackground)
+    .setParent(&currentSongBar);
+
+    Widget line3;
+    line3.setSize(Dim{0.9f}, Dim{0, 1})
+    .setPosition(Dim{0.05f}, Dim{0, 290})
+    .setParent(&currentSongBar)
+    .setBackgroundColor(lineColor);
+
+    TextLabel artist_big;
+    artist_big.setSize(Dim{0.9f}, Dim{0, 50})
+    .setPosition(Dim{0.05f}, Dim{0, 280})
+    .setText("ARTIST")
+    .setFontSize(20)
+    .setAlign("left")
+    .setTextColor(desaturated)
+    .setFontFile(fontPath + "LibraryLabel.ttf")
+    .setBackgroundColor(transparentBackground)
+    .setParent(&currentSongBar);
+
+    Widget line4;
+    line4.setSize(Dim{0.9f}, Dim{0, 1})
+    .setPosition(Dim{0.05f}, Dim{0, 320})
+    .setParent(&currentSongBar)
+    .setBackgroundColor(lineColor);
+
+    TextLabel year_big;
+    year_big.setSize(Dim{0.9f}, Dim{0, 50})
+    .setPosition(Dim{0.05f}, Dim{0, 310})
+    .setText("YEAR")
+    .setFontSize(20)
+    .setAlign("left")
+    .setTextColor(desaturated)
+    .setFontFile(fontPath + "LibraryLabel.ttf")
+    .setBackgroundColor(transparentBackground)
     .setParent(&currentSongBar);
 
     app.run();
