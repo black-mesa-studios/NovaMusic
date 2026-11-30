@@ -24,7 +24,7 @@ int main() {
     currentSongBar.setSize(Dim{0, 250}, Dim{1.0f})
     .setParent(&app)
     .setBackgroundColor(backgroundColor)
-    .setPosition(Dim{1, -230}, Dim{0});
+    .setPosition(Dim{1, -250}, Dim{0});
 
     Widget line;
     line.setSize(Dim{0, 1}, Dim{1.0f})
@@ -61,10 +61,10 @@ int main() {
     .setParent(&sidebar);
 
     ImageLabel album_cover;
-    album_cover.setSize(Dim{0.8f}, Dim{0.3f})
-    .setPosition(Dim{0.1f}, Dim{0.5f})
+    album_cover.setSize(Dim{0.9f}, Dim{0, 220})
+    .setPosition(Dim{0.05f}, Dim{0, 11})
     .setImage("icons/DefaultAlbumColor.svg")
-    .setScaleMode(ScaleMode::Fit) //67
+    .setScaleMode(ScaleMode::Fit)
     .setBackgroundColor(backgroundColor)
     .setParent(&currentSongBar);
 
