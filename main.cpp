@@ -2,8 +2,17 @@
 #include "dep/mesasource/mesasource.hpp"
 #include "dep/nyuGUI-cpp/nyuGUI.hpp"
 
-int main() {
+ImageLabel play_button_paused_image;
+ImageLabel play_button_playing_image;
+bool playing = false;
 
+void on_play_button_press() {
+    playing = !playing;
+    play_button_playing_image.setVisible(!playing);
+    play_button_paused_image.setVisible(playing);
+}
+
+int main() {
     std::string fontPath = "fonts/";
 
     HexColor backgroundColor = fromHexRGB(0x14161a);
@@ -125,6 +134,23 @@ int main() {
     line5.setSize(Dim{1.0f}, Dim{0, 1})
     .setParent(&now_playing_bar)
     .setBackgroundColor(lineColor);
+
+    TextButton playButton;
+    playButton.setSize(Dim{0, 40}, Dim{0, 40})
+    .setPosition(Dim{0.5f, -20}, Dim{0.5f, -20})
+    .setOnClick(on_play_button_press)
+    .setParent(&now_playing_bar);
+
+    play_button_playing_image.setImage("icons/play.svg")
+    .setBackgroundColor(transparentBackground)
+    .setSize(Dim{1}, Dim{1})
+    .setParent(&playButton);
+
+    play_button_paused_image.setImage("icons/pause.svg")
+    .setBackgroundColor(transparentBackground)
+    .setSize(Dim{1}, Dim{1})
+    .setVisible(false)
+    .setParent(&playButton);
 
     TextLabel settingsLabel;
     settingsLabel.setSize(Dim{0.9f}, Dim{0, 30})
