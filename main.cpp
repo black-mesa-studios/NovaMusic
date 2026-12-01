@@ -209,6 +209,19 @@ int main() {
     .setImage("icons/plugin.svg")
     .setParent(&pluginButton);
 
+    Slider volume;
+    volume.setSize(Dim{0, 100}, Dim{0.8f})
+    .setPosition(Dim{0.8f}, Dim{0.1f})
+    .setRange(0.0f, 100.0f)
+    .setValue(50.0f)
+    .setParent(&now_playing_bar);
+
+    ScrollingFrame songsFrame;
+    songsFrame.setSize(Dim{0, 200}, Dim{0, 200})
+    .setPosition(Dim{0.5f, -100}, Dim{0.5f, -100})
+    .setCanvasSize(Dim{1.0f}, Dim{2.0f})
+    .setParent(&app);
+
     app.run();
     return 0;
 }
