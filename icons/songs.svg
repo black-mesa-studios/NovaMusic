@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" class="lucide lucide-eighth-notes preview-icon" fill="none" height="24" id="svg2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" version="1.1" viewBox="0 0 24 24" width="24">
+  
+  <defs id="defs2"/>
+  <path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19" id="path1" style="stroke:white"/>
+  <circle cx="18" cy="16" id="circle1" r="3" style="stroke:white"/>
+  <circle cx="6" cy="19" id="circle2" r="3" style="stroke:white"/>
+</svg>
