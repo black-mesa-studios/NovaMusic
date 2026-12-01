@@ -60,10 +60,10 @@ int main() {
     .setParent(&sidebar)
     .setFontFile(fontPath + "LibraryLabel.ttf");
 
-    TextButton songs;
-    songs.setSize(Dim{0.9f}, Dim{0, 30})
+    TextButton homeButton;
+    homeButton.setSize(Dim{0.9f}, Dim{0, 30})
     .setPosition(Dim{0.05f}, Dim{0, 30})
-    .setText("Songs")
+    .setText("Home")
     .setAlign("left")
     .setFontFile(fontPath + "LibraryWidget.ttf")
     .setBackgroundColor(backgroundColor)
@@ -193,13 +193,13 @@ int main() {
     .setPressedColor(sidebarHover)
     .setParent(&sidebar);
 
-    ImageLabel songsImage;
-    songsImage.setSize(Dim{0.2f}, Dim{0.8f})
+    ImageLabel homeImage;
+    homeImage.setSize(Dim{0.2f}, Dim{0.8f})
     .setPosition(Dim{0.5f}, Dim{0.1f})
     .setScaleMode("fit")
     .setBackgroundColor(transparentBackground)
-    .setImage("icons/songs.svg")
-    .setParent(&songs);
+    .setImage("icons/home.svg")
+    .setParent(&homeButton);
 
     ImageLabel pluginsImage;
     pluginsImage.setSize(Dim{0.2f}, Dim{0.8f})
@@ -215,12 +215,6 @@ int main() {
     .setRange(0.0f, 100.0f)
     .setValue(50.0f)
     .setParent(&now_playing_bar);
-
-    ScrollingFrame songsFrame;
-    songsFrame.setSize(Dim{0, 200}, Dim{0, 200})
-    .setPosition(Dim{0.5f, -100}, Dim{0.5f, -100})
-    .setCanvasSize(Dim{1.0f}, Dim{2.0f})
-    .setParent(&app);
 
     app.run();
     return 0;
