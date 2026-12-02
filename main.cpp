@@ -2,9 +2,25 @@
 #include "dep/mesasource/mesasource.hpp"
 #include "dep/nyuGUI-cpp/nyuGUI.hpp"
 
+std::string fontPath = "fonts/";
+
+HexColor pressedColor = fromHexRGB(0xFFFFFF);
+HexColor hoveredColor = fromHexRGB(0x888888);
+HexColor backgroundColor = fromHexRGB(0x14161a);
+HexColor transparentBackground = fromHexRGBA(0x000000);
+HexColor lineColor = fromHexRGB(0x3a4048);
+HexColor sidebarHover = fromHexRGB(0x232a35);
+HexColor desaturated = fromHexRGB(0x98a1ad);
+
+
+Widget sidebar;
+TextButton line;
 ImageLabel play_button_paused_image;
 ImageLabel play_button_playing_image;
+TextButton sidebar_resize_hitbox;
+
 bool playing = false;
+int last_sidebar_offset = 200;
 
 void on_play_button_press() {
     playing = !playing;
@@ -12,20 +28,33 @@ void on_play_button_press() {
     play_button_paused_image.setVisible(playing);
 }
 
-int main() {
-    std::string fontPath = "fonts/";
+void on_update() {
+    if(sidebar_resize_hitbox.pressed_) {
+        line.setBackgroundColor(pressedColor);
+    } else
+    if (sidebar_resize_hitbox.hovered_) {
+        line.setBackgroundColor(hoveredColor);
+    } else {
+        line.setBackgroundColor(lineColor);
+    }
+}
 
-    HexColor backgroundColor = fromHexRGB(0x14161a);
-    HexColor transparentBackground = fromHexRGBA(0x000000);
-    HexColor lineColor = fromHexRGB(0x3a4048);
-    HexColor sidebarHover = fromHexRGB(0x232a35);
-    HexColor desaturated = fromHexRGB(0x98a1ad);
+void on_mouse_move(float x, float) {
+    if(sidebar_resize_hitbox.pressed_) {
+        line.setPosition(Dim{0, (int)x}, Dim{0});
+        sidebar.setSize(Dim{0, (int)x}, Dim{1.0f});
+        sidebar_resize_hitbox.setPosition(Dim{0, (int)x - 4}, Dim{0});
+    }
+}
+
+int main() {
 
     Root app;
     app.setBackgroundColor(backgroundColor)
+    .setOnUpdate(on_update)
+    .setOnMouseMove(on_mouse_move)
     .setTitle("Black Mesa Music");
 
-    Widget sidebar;
     sidebar.setSize(Dim{0, 200}, Dim{1.0f})
     .setParent(&app)
     .setBackgroundColor(backgroundColor);
@@ -37,32 +66,39 @@ int main() {
     .setZIndex(1)
     .setPosition(Dim{1, -250}, Dim{0});
 
-    Widget line;
     line.setSize(Dim{0, 1}, Dim{1.0f})
     .setPosition(Dim{0, 200}, Dim{0})
+    .setZIndex(0)
     .setParent(&app)
     .setBackgroundColor(lineColor);
 
-    Widget line2;
+    sidebar_resize_hitbox.setSize(Dim{0, 8}, Dim{1.0f, -120})
+    .setPosition(Dim{0, 196}, Dim{0})
+    .setBackgroundColor(transparentBackground)
+    .setHoverColor(transparentBackground)
+    .setPressedColor(transparentBackground)
+    .setParent(&app);
+
+    TextButton line2;
     line2.setSize(Dim{0, 1}, Dim{1.0f})
     .setPosition(Dim{1, -250}, Dim{0})
     .setParent(&currentSongBar)
     .setBackgroundColor(lineColor);
 
     TextLabel libraryLabel;
-    libraryLabel.setSize(Dim{0.9f}, Dim{0, 30})
+    libraryLabel.setSize(Dim{1.0f, -20}, Dim{0, 30})
     .setText("LIBRARY")
     .setFontSize(12)
     .setTextColor(desaturated)
-    .setPosition(Dim{0.05f}, Dim{0})
+    .setPosition(Dim{0, 10}, Dim{0})
     .setAlign("left")
     .setBackgroundColor(backgroundColor)
     .setParent(&sidebar)
     .setFontFile(fontPath + "LibraryLabel.ttf");
 
     TextButton homeButton;
-    homeButton.setSize(Dim{0.9f}, Dim{0, 30})
-    .setPosition(Dim{0.05f}, Dim{0, 30})
+    homeButton.setSize(Dim{1.0f, -20}, Dim{0, 30})
+    .setPosition(Dim{0, 10}, Dim{0, 30})
     .setText("Home")
     .setAlign("left")
     .setFontFile(fontPath + "LibraryWidget.ttf")
@@ -153,19 +189,19 @@ int main() {
     .setParent(&playButton);
 
     TextLabel settingsLabel;
-    settingsLabel.setSize(Dim{0.9f}, Dim{0, 30})
+    settingsLabel.setSize(Dim{1.0f, -20}, Dim{0, 30})
     .setText("SETTINGS")
     .setFontSize(12)
     .setTextColor(desaturated)
-    .setPosition(Dim{0.05f}, Dim{1.0f, -250})
+    .setPosition(Dim{0, 10}, Dim{1.0f, -250})
     .setAlign("left")
     .setBackgroundColor(backgroundColor)
     .setParent(&sidebar)
     .setFontFile(fontPath + "LibraryLabel.ttf");
 
     TextButton settingsButton;
-    settingsButton.setSize(Dim{0.9f}, Dim{0, 30})
-    .setPosition(Dim{0.05f}, Dim{1.0f, -220})
+    settingsButton.setSize(Dim{1.0f, -20}, Dim{0, 30})
+    .setPosition(Dim{0, 10}, Dim{1.0f, -220})
     .setText("Settings")
     .setAlign("left")
     .setFontFile(fontPath + "LibraryWidget.ttf")
@@ -175,16 +211,16 @@ int main() {
     .setParent(&sidebar);
 
     ImageLabel settingsImage;
-    settingsImage.setSize(Dim{0.2f}, Dim{0.8f})
-    .setPosition(Dim{0.5f}, Dim{0.1f})
+    settingsImage.setSize(Dim{0, 50}, Dim{0.8f})
+    .setPosition(Dim{0, 100}, Dim{0.1f})
     .setScaleMode("fit")
     .setBackgroundColor(transparentBackground)
     .setImage("icons/settings.svg")
     .setParent(&settingsButton);
 
     TextButton pluginButton;
-    pluginButton.setSize(Dim{0.9f}, Dim{0, 30})
-    .setPosition(Dim{0.05f}, Dim{1.0f, -180})
+    pluginButton.setSize(Dim{1.0f, -20}, Dim{0, 30})
+    .setPosition(Dim{0, 10}, Dim{1.0f, -180})
     .setText("Plugins")
     .setAlign("left")
     .setFontFile(fontPath + "LibraryWidget.ttf")
@@ -194,16 +230,16 @@ int main() {
     .setParent(&sidebar);
 
     ImageLabel homeImage;
-    homeImage.setSize(Dim{0.2f}, Dim{0.8f})
-    .setPosition(Dim{0.5f}, Dim{0.1f})
+    homeImage.setSize(Dim{0, 50}, Dim{0.8f})
+    .setPosition(Dim{0, 100}, Dim{0.1f})
     .setScaleMode("fit")
     .setBackgroundColor(transparentBackground)
     .setImage("icons/home.svg")
     .setParent(&homeButton);
 
     ImageLabel pluginsImage;
-    pluginsImage.setSize(Dim{0.2f}, Dim{0.8f})
-    .setPosition(Dim{0.5f}, Dim{0.1f})
+    pluginsImage.setSize(Dim{0, 50}, Dim{0.8f})
+    .setPosition(Dim{0, 100}, Dim{0.1f})
     .setScaleMode("fit")
     .setBackgroundColor(transparentBackground)
     .setImage("icons/plugin.svg")
