@@ -12,44 +12,88 @@ HexColor lineColor = fromHexRGB(0x3a4048);
 HexColor sidebarHover = fromHexRGB(0x232a35);
 HexColor desaturated = fromHexRGB(0x98a1ad);
 
-
 Widget sidebar;
-TextButton line;
+Widget currentSongBar;
+Widget line;
+Widget line2;
+
 ImageLabel play_button_paused_image;
 ImageLabel play_button_playing_image;
+
 TextButton sidebar_resize_hitbox;
+TextButton currentSongBar_resize_hitbox;
+
+int width = 0;
+int height = 0;
 
 bool playing = false;
-int last_sidebar_offset = 200;
+
+SDL_Window* window = nullptr;
 
 void on_play_button_press() {
     playing = !playing;
+
     play_button_playing_image.setVisible(!playing);
     play_button_paused_image.setVisible(playing);
 }
 
 void on_update() {
-    if(sidebar_resize_hitbox.pressed_) {
+    SDL_GetWindowSize(window, &width, &height);
+
+    if (sidebar_resize_hitbox.pressed_) {
         line.setBackgroundColor(pressedColor);
-    } else
-    if (sidebar_resize_hitbox.hovered_) {
+    } else if (sidebar_resize_hitbox.hovered_) {
         line.setBackgroundColor(hoveredColor);
     } else {
         line.setBackgroundColor(lineColor);
     }
+
+    if (currentSongBar_resize_hitbox.pressed_) {
+        line2.setBackgroundColor(pressedColor);
+    } else if (currentSongBar_resize_hitbox.hovered_) {
+        line2.setBackgroundColor(hoveredColor);
+    } else {
+        line2.setBackgroundColor(lineColor);
+    }
 }
 
 void on_mouse_move(float x, float) {
-    if(sidebar_resize_hitbox.pressed_) {
-        line.setPosition(Dim{0, (int)x}, Dim{0});
-        sidebar.setSize(Dim{0, (int)x}, Dim{1.0f});
-        sidebar_resize_hitbox.setPosition(Dim{0, (int)x - 4}, Dim{0});
+
+    if (sidebar_resize_hitbox.pressed_) {
+        int sidebarWidth = (int)x;
+
+        line.setPosition(Dim{0, sidebarWidth}, Dim{0});
+
+        sidebar.setSize(Dim{0, sidebarWidth}, Dim{1.0f});
+
+        sidebar_resize_hitbox.setPosition(Dim{0, sidebarWidth - 4}, Dim{0});
+    }
+
+    if (currentSongBar_resize_hitbox.pressed_) {
+        int barWidth = width - (int)x;
+
+        currentSongBar.setSize(
+            Dim{0, barWidth},
+            Dim{1.0f}
+        );
+
+        currentSongBar.setPosition(
+            Dim{1, -barWidth},
+            Dim{0}
+        );
+
+        currentSongBar_resize_hitbox.setPosition(Dim{0, width - barWidth - 4}, Dim{0});
+
+        line2.setPosition(Dim{0}, Dim{0});
     }
 }
 
 int main() {
 
     Root app;
+
+    window = app.window;
+
     app.setBackgroundColor(backgroundColor)
     .setOnUpdate(on_update)
     .setOnMouseMove(on_mouse_move)
@@ -59,7 +103,6 @@ int main() {
     .setParent(&app)
     .setBackgroundColor(backgroundColor);
 
-    Widget currentSongBar;
     currentSongBar.setSize(Dim{0, 250}, Dim{1.0f})
     .setParent(&app)
     .setBackgroundColor(backgroundColor)
@@ -72,16 +115,29 @@ int main() {
     .setParent(&app)
     .setBackgroundColor(lineColor);
 
-    sidebar_resize_hitbox.setSize(Dim{0, 8}, Dim{1.0f, -120})
+    sidebar_resize_hitbox.setSize(
+        Dim{0, 8},
+        Dim{1.0f, -120}
+    )
     .setPosition(Dim{0, 196}, Dim{0})
     .setBackgroundColor(transparentBackground)
     .setHoverColor(transparentBackground)
     .setPressedColor(transparentBackground)
     .setParent(&app);
 
-    TextButton line2;
+    currentSongBar_resize_hitbox.setSize(
+        Dim{0, 8},
+        Dim{1.0f, -120}
+    )
+    .setPosition(Dim{1, -254}, Dim{0})
+    .setBackgroundColor(transparentBackground)
+    .setHoverColor(transparentBackground)
+    .setPressedColor(transparentBackground)
+    .setZIndex(10)
+    .setParent(&app);
+
     line2.setSize(Dim{0, 1}, Dim{1.0f})
-    .setPosition(Dim{1, -250}, Dim{0})
+    .setPosition(Dim{0, 0}, Dim{0})
     .setParent(&currentSongBar)
     .setBackgroundColor(lineColor);
 
@@ -252,6 +308,8 @@ int main() {
     .setValue(50.0f)
     .setParent(&now_playing_bar);
 
+
     app.run();
+
     return 0;
 }
