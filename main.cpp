@@ -244,12 +244,12 @@ int main() {
     .setVisible(false)
     .setParent(&playButton);
 
-    TextLabel settingsLabel;
-    settingsLabel.setSize(Dim{1.0f, -20}, Dim{0, 30})
-    .setText("SETTINGS")
+    TextLabel optionsLabel;
+    optionsLabel.setSize(Dim{1.0f, -20}, Dim{0, 30})
+    .setText("OPTIONS")
     .setFontSize(12)
     .setTextColor(desaturated)
-    .setPosition(Dim{0, 10}, Dim{1.0f, -250})
+    .setPosition(Dim{0, 10}, Dim{1.0f, -280})
     .setAlign("left")
     .setBackgroundColor(backgroundColor)
     .setParent(&sidebar)
@@ -257,7 +257,7 @@ int main() {
 
     TextButton settingsButton;
     settingsButton.setSize(Dim{1.0f, -20}, Dim{0, 30})
-    .setPosition(Dim{0, 10}, Dim{1.0f, -220})
+    .setPosition(Dim{0, 10}, Dim{1.0f, -170})
     .setText("Settings")
     .setAlign("left")
     .setFontFile(fontPath + "LibraryWidget.ttf")
@@ -274,9 +274,28 @@ int main() {
     .setImage("icons/settings.svg")
     .setParent(&settingsButton);
 
-    TextButton pluginButton;
-    pluginButton.setSize(Dim{1.0f, -20}, Dim{0, 30})
-    .setPosition(Dim{0, 10}, Dim{1.0f, -180})
+    TextButton themesButton;
+    themesButton.setSize(Dim{1.0f, -20}, Dim{0, 30})
+    .setPosition(Dim{0, 10}, Dim{1.0f, -210})
+    .setText("Themes")
+    .setAlign("left")
+    .setFontFile(fontPath + "LibraryWidget.ttf")
+    .setBackgroundColor(backgroundColor)
+    .setHoverColor(sidebarHover)
+    .setPressedColor(sidebarHover)
+    .setParent(&sidebar);
+
+    ImageLabel themesImage;
+    themesImage.setSize(Dim{0, 50}, Dim{0.8f})
+    .setPosition(Dim{0, 100}, Dim{0.1f})
+    .setScaleMode("fit")
+    .setBackgroundColor(transparentBackground)
+    .setImage("icons/themes.svg")
+    .setParent(&themesButton);
+
+    TextButton pluginsButton;
+    pluginsButton.setSize(Dim{1.0f, -20}, Dim{0, 30})
+    .setPosition(Dim{0, 10}, Dim{1.0f, -250})
     .setText("Plugins")
     .setAlign("left")
     .setFontFile(fontPath + "LibraryWidget.ttf")
@@ -299,7 +318,7 @@ int main() {
     .setScaleMode("fit")
     .setBackgroundColor(transparentBackground)
     .setImage("icons/plugin.svg")
-    .setParent(&pluginButton);
+    .setParent(&pluginsButton);
 
     Slider volume;
     volume.setSize(Dim{0, 100}, Dim{0.8f})
@@ -307,7 +326,6 @@ int main() {
     .setRange(0.0f, 100.0f)
     .setValue(50.0f)
     .setParent(&now_playing_bar);
-
 
     app.run();
 
