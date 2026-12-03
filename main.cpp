@@ -168,9 +168,9 @@ int main() {
     .setParent(&currentSongBar)
     .setBackgroundColor(lineColor);
 
-    TextLabel artist_big;
-    artist_big.setSize(Dim{0.9f}, Dim{0, 50})
-    .setPosition(Dim{0.05f}, Dim{0, 280})
+    TextButton artist_big;
+    artist_big.setSize(Dim{0.9f}, Dim{0, 25})
+    .setPosition(Dim{0.05f}, Dim{0, 293})
     .setText("Artist")
     .setFontSize(20)
     .setAlign("left")
@@ -185,9 +185,26 @@ int main() {
     .setParent(&currentSongBar)
     .setBackgroundColor(lineColor);
 
+    TextButton album_big;
+    album_big.setSize(Dim{0.9f}, Dim{0, 25})
+    .setPosition(Dim{0.05f}, Dim{0, 323})
+    .setText("Album")
+    .setFontSize(20)
+    .setAlign("left")
+    .setTextColor(desaturated)
+    .setFontFile(fontPath + "Italics.ttf")
+    .setBackgroundColor(transparentBackground)
+    .setParent(&currentSongBar);
+
+    Widget line5;
+    line5.setSize(Dim{0.9f}, Dim{0, 1})
+    .setPosition(Dim{0.05f}, Dim{0, 350})
+    .setParent(&currentSongBar)
+    .setBackgroundColor(lineColor);
+
     TextLabel year_big;
     year_big.setSize(Dim{0.9f}, Dim{0, 50})
-    .setPosition(Dim{0.05f}, Dim{0, 310})
+    .setPosition(Dim{0.05f}, Dim{0, 340})
     .setText("Year")
     .setFontSize(20)
     .setAlign("left")
@@ -203,10 +220,10 @@ int main() {
     .setBackgroundColor(backgroundColor)
     .setParent(&app);
 
-    Widget line5;
-    line5.setSize(Dim{1.0f}, Dim{0, 1})
-    .setParent(&now_playing_bar)
-    .setBackgroundColor(lineColor);
+    Widget line6;
+    line6.setSize(Dim{1.0f}, Dim{0, 1})
+    .setBackgroundColor(lineColor)
+    .setParent(&now_playing_bar);
 
     TextButton playButton;
     playButton.setSize(Dim{0, 40}, Dim{0, 40})
