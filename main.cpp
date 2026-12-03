@@ -58,33 +58,20 @@ void on_update() {
 }
 
 void on_mouse_move(float x, float) {
-
     if (sidebar_resize_hitbox.pressed_) {
         int sidebarWidth = (int)x;
-
         line.setPosition(Dim{0, sidebarWidth}, Dim{0});
-
         sidebar.setSize(Dim{0, sidebarWidth}, Dim{1.0f});
-
         sidebar_resize_hitbox.setPosition(Dim{0, sidebarWidth - 4}, Dim{0});
     }
 
     if (currentSongBar_resize_hitbox.pressed_) {
+        SDL_GetWindowSize(window, &width, &height);
         int barWidth = width - (int)x;
 
-        currentSongBar.setSize(
-            Dim{0, barWidth},
-            Dim{1.0f}
-        );
-
-        currentSongBar.setPosition(
-            Dim{1, -barWidth},
-            Dim{0}
-        );
-
-        currentSongBar_resize_hitbox.setPosition(Dim{0, width - barWidth - 4}, Dim{0});
-
-        line2.setPosition(Dim{0}, Dim{0});
+        currentSongBar.setSize(Dim{0, barWidth}, Dim{1.0f});
+        currentSongBar.setPosition(Dim{1, -barWidth}, Dim{0});
+        currentSongBar_resize_hitbox.setPosition(Dim{1, -barWidth - 4}, Dim{0});
     }
 }
 
@@ -115,20 +102,14 @@ int main() {
     .setParent(&app)
     .setBackgroundColor(lineColor);
 
-    sidebar_resize_hitbox.setSize(
-        Dim{0, 8},
-        Dim{1.0f, -120}
-    )
+    sidebar_resize_hitbox.setSize(Dim{0, 8},Dim{1.0f, -120})
     .setPosition(Dim{0, 196}, Dim{0})
     .setBackgroundColor(transparentBackground)
     .setHoverColor(transparentBackground)
     .setPressedColor(transparentBackground)
     .setParent(&app);
 
-    currentSongBar_resize_hitbox.setSize(
-        Dim{0, 8},
-        Dim{1.0f, -120}
-    )
+    currentSongBar_resize_hitbox.setSize(Dim{0, 8},Dim{1.0f, -120})
     .setPosition(Dim{1, -254}, Dim{0})
     .setBackgroundColor(transparentBackground)
     .setHoverColor(transparentBackground)
