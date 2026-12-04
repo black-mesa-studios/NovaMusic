@@ -28,6 +28,29 @@ int height = 0;
 
 bool playing = false;
 
+int sidebarWidth = 200;
+int songBarWidth = 250;
+
+std::vector<std::unique_ptr<Widget>> sidebar_pages;
+
+void update_pages() {
+    for (auto& page : sidebar_pages) {
+        page->setPosition(Dim{0, sidebarWidth + 1}, Dim{0});
+        page->setSize(Dim{1.0f, -(sidebarWidth + 1 + songBarWidth)}, Dim{1.0f, -120});
+    }
+}
+
+void show_page(size_t index) {
+    for (size_t i = 0; i < sidebar_pages.size(); ++i) {
+        sidebar_pages[i]->setVisible(i == index);
+    }
+}
+
+void on_home_press()     { show_page(0); }
+void on_plugins_press()  { show_page(1); }
+void on_themes_press()   { show_page(2); }
+void on_settings_press() { show_page(3); }
+
 SDL_Window* window = nullptr;
 
 void on_play_button_press() {
@@ -59,19 +82,21 @@ void on_update() {
 
 void on_mouse_move(float x, float) {
     if (sidebar_resize_hitbox.pressed_) {
-        int sidebarWidth = (int)x;
+        sidebarWidth = (int)x;
         line.setPosition(Dim{0, sidebarWidth}, Dim{0});
         sidebar.setSize(Dim{0, sidebarWidth}, Dim{1.0f});
         sidebar_resize_hitbox.setPosition(Dim{0, sidebarWidth - 4}, Dim{0});
+        update_pages();
     }
 
     if (currentSongBar_resize_hitbox.pressed_) {
         SDL_GetWindowSize(window, &width, &height);
-        int barWidth = width - (int)x;
+        songBarWidth = width - (int)x;
 
-        currentSongBar.setSize(Dim{0, barWidth}, Dim{1.0f});
-        currentSongBar.setPosition(Dim{1, -barWidth}, Dim{0});
-        currentSongBar_resize_hitbox.setPosition(Dim{1, -barWidth - 4}, Dim{0});
+        currentSongBar.setSize(Dim{0, songBarWidth}, Dim{1.0f});
+        currentSongBar.setPosition(Dim{1, -songBarWidth}, Dim{0});
+        currentSongBar_resize_hitbox.setPosition(Dim{1, -songBarWidth - 4}, Dim{0});
+        update_pages();
     }
 }
 
@@ -326,6 +351,27 @@ int main() {
     .setParent(&now_playing_bar);
 
     std::vector<TextButton*> sidebar_buttons = {&homeButton, &pluginsButton, &themesButton, &settingsButton};
+
+    for (size_t i = 0; i < sidebar_buttons.size(); ++i) {
+        auto page = std::make_unique<Widget>();
+        page->setBackgroundColor(transparentBackground)
+        .setParent(&app);
+
+        sidebar_pages.push_back(std::move(page));
+    }
+
+    homeButton.setOnClick(on_home_press);
+    pluginsButton.setOnClick(on_plugins_press);
+    themesButton.setOnClick(on_themes_press);
+    settingsButton.setOnClick(on_settings_press);
+
+    TextLabel home_page_title;
+    home_page_title.setSize(Dim{1.0f}, Dim{0, 200})
+    .setText("HOME")
+    .setParent(sidebar_pages.at(0).get());
+
+    update_pages();
+    show_page(0);
 
     app.run();
 
