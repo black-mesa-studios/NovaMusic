@@ -325,6 +325,8 @@ int main() {
     .setValue(50.0f)
     .setParent(&now_playing_bar);
 
+    std::vector<TextButton*> sidebar_buttons = {&homeButton, &pluginsButton, &themesButton, &settingsButton};
+
     app.run();
 
     return 0;
