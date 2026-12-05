@@ -254,17 +254,26 @@ int main() {
     playButton.setSize(Dim{0, 40}, Dim{0, 40})
     .setPosition(Dim{0.5f, -20}, Dim{0.5f, -20})
     .setOnClick(on_play_button_press)
-    .setParent(&now_playing_bar);
+    .setParent(&now_playing_bar)
+    .setZIndex(2)
+    .setBackgroundColor(transparentBackground);
+
+    ImageLabel playImage;
+    playImage.setSize(Dim{1}, Dim{1})
+    .setImage("icons/playImage.svg")
+    .setParent(&playButton);
 
     play_button_playing_image.setImage("icons/play.svg")
     .setBackgroundColor(transparentBackground)
     .setSize(Dim{1}, Dim{1})
+    .setZIndex(2)
     .setParent(&playButton);
 
     play_button_paused_image.setImage("icons/pause.svg")
     .setBackgroundColor(transparentBackground)
     .setSize(Dim{1}, Dim{1})
     .setVisible(false)
+    .setZIndex(2)
     .setParent(&playButton);
 
     TextLabel optionsLabel;
