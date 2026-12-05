@@ -255,12 +255,18 @@ int main() {
     .setPosition(Dim{0.5f, -20}, Dim{0.5f, -20})
     .setOnClick(on_play_button_press)
     .setParent(&now_playing_bar)
-    .setZIndex(2)
-    .setBackgroundColor(transparentBackground);
+    .setZIndex(0)
+    .setBackgroundColor(transparentBackground)
+    .setHoverColor(transparentBackground)
+    .setPressedColor(transparentBackground);
 
     ImageLabel playImage;
-    playImage.setSize(Dim{1}, Dim{1})
+    playImage.setSize(Dim{1.5f}, Dim{1.5f})
+    .setPosition(Dim{-0.25f}, Dim{-0.25f})
     .setImage("icons/playImage.svg")
+    .setBackgroundColor(transparentBackground)
+    .setScaleMode(ScaleMode::Fit)
+    .setZIndex(1)
     .setParent(&playButton);
 
     play_button_playing_image.setImage("icons/play.svg")
