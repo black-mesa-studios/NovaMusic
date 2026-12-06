@@ -1,6 +1,13 @@
 #include <SDL3/SDL.h>
 #include "dep/mesasource/mesasource.hpp"
 #include "dep/nyuGUI-cpp/nyuGUI.hpp"
+#include <algorithm>
+
+const int MIN_SIDEBAR_W = 150;
+const int MAX_SIDEBAR_W = 400;
+const int MIN_SONGBAR_W = 220;
+const int MAX_SONGBAR_W = 500;
+const int MIN_PAGE_W    = 300;
 
 std::string fontPath = "fonts/";
 
@@ -82,7 +89,10 @@ void on_update() {
 
 void on_mouse_move(float x, float) {
     if (sidebar_resize_hitbox.pressed_) {
-        sidebarWidth = (int)x;
+        int maxW = std::max(MIN_SIDEBAR_W,
+                   std::min(MAX_SIDEBAR_W, width - songBarWidth - MIN_PAGE_W));
+        sidebarWidth = std::clamp((int)x, MIN_SIDEBAR_W, maxW);
+
         line.setPosition(Dim{0, sidebarWidth}, Dim{0});
         sidebar.setSize(Dim{0, sidebarWidth}, Dim{1.0f});
         sidebar_resize_hitbox.setPosition(Dim{0, sidebarWidth - 4}, Dim{0});
@@ -91,7 +101,9 @@ void on_mouse_move(float x, float) {
 
     if (currentSongBar_resize_hitbox.pressed_) {
         SDL_GetWindowSize(window, &width, &height);
-        songBarWidth = width - (int)x;
+        int maxW = std::max(MIN_SONGBAR_W,
+                   std::min(MAX_SONGBAR_W, width - sidebarWidth - MIN_PAGE_W));
+        songBarWidth = std::clamp(width - (int)x, MIN_SONGBAR_W, maxW);
 
         currentSongBar.setSize(Dim{0, songBarWidth}, Dim{1.0f});
         currentSongBar.setPosition(Dim{1, -songBarWidth}, Dim{0});
@@ -99,7 +111,6 @@ void on_mouse_move(float x, float) {
         update_pages();
     }
 }
-
 int main() {
 
     Root app;
@@ -369,7 +380,7 @@ int main() {
 
     for (size_t i = 0; i < sidebar_buttons.size(); ++i) {
         auto page = std::make_unique<Widget>();
-        page->setBackgroundColor(transparentBackground)
+        page->setBackgroundColor(backgroundColor)
         .setParent(&app);
 
         sidebar_pages.push_back(std::move(page));
