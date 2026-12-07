@@ -1,5 +1,5 @@
 CXX := g++
-CXXFLAGS := -std=c++17 -Wall -Wextra -Idep/nyuGUI-cpp -Idep/mesasource -lSDL3 -lSDL3_image -lSDL3_ttf
+CXXFLAGS := -std=c++17 -Wall -Wextra -Idep/nyuGUI-cpp -Idep/mesasource -lSDL3 -lSDL3_image -lSDL3_ttf -lcurl
 
 .PHONY: all build update_dep clean
 

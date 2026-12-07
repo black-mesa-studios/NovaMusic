@@ -1,4 +1,5 @@
 #include <SDL3/SDL.h>
+#include <curl/curl.h>
 #include "dep/mesasource/mesasource.hpp"
 #include "dep/nyuGUI-cpp/nyuGUI.hpp"
 #include <algorithm>
@@ -8,6 +9,8 @@ const int MAX_SIDEBAR_W = 400;
 const int MIN_SONGBAR_W = 220;
 const int MAX_SONGBAR_W = 500;
 const int MIN_PAGE_W    = 300;
+
+const int SearchResult_Height = 60;
 
 std::string fontPath = "fonts/";
 
@@ -30,10 +33,15 @@ ImageLabel play_button_playing_image;
 TextButton sidebar_resize_hitbox;
 TextButton currentSongBar_resize_hitbox;
 
+TextInput search_bar;
+
+ScrollingFrame search_results;
+
 int width = 0;
 int height = 0;
 
 bool playing = false;
+bool searchResultsVisible = false;
 
 int sidebarWidth = 200;
 int songBarWidth = 250;
@@ -85,6 +93,8 @@ void on_update() {
     } else {
         line2.setBackgroundColor(lineColor);
     }
+
+    search_results.setVisible(searchResultsVisible);
 }
 
 void on_mouse_move(float x, float) {
@@ -111,6 +121,63 @@ void on_mouse_move(float x, float) {
         update_pages();
     }
 }
+
+std::vector<std::unique_ptr<Widget>> search_result_widgets;
+std::vector<std::unique_ptr<TextLabel>> search_result_labels;
+
+void clear_search_results() {
+    search_result_labels.clear();
+    search_result_widgets.clear();
+    search_results.setCanvasSize(Dim{1.0f}, Dim{0, 0});
+}
+
+void on_key_press(SDL_KeyboardEvent e) {
+    if (!e.down) return;
+
+    // Close the search results explicitly with Escape.
+    if (e.key == SDLK_ESCAPE) {
+        searchResultsVisible = false;
+        return;
+    }
+
+    if (e.key == SDLK_RETURN && search_bar.focused_) {
+        std::cout << "searching\n";
+        clear_search_results();
+        searchResultsVisible = true;
+
+        std::vector<ms::SearchResult> results = ms::search(search_bar.text);
+        for (size_t i = 0; i < results.size(); ++i) {
+            const ms::SearchResult& track = results.at(i);
+
+            auto track_widget = std::make_unique<Widget>();
+            track_widget->setSize(Dim{1.0f}, Dim{0, SearchResult_Height})
+                .setPosition(Dim{0}, Dim{0, static_cast<int>(SearchResult_Height * i)})
+                .setBackgroundColor(sidebarHover)
+                .setParent(&search_results);
+            if (i % 2) {
+                track_widget->setBackgroundColor(lineColor);
+            }
+
+            auto track_name = std::make_unique<TextLabel>();
+            track_name->setSize(Dim{1.0f, -20}, Dim{0.5f})
+                .setPosition(Dim{0}, Dim{0.5f, -SearchResult_Height/2})
+                .setText(track.title)
+                .setTextColor(pressedColor)
+                .setFontFile(fontPath + "LibraryWidget.ttf")
+                .setAlign("left")
+                .setParent(track_widget.get());
+
+            search_result_widgets.push_back(std::move(track_widget));
+            search_result_labels.push_back(std::move(track_name));
+        }
+
+        search_results.setCanvasSize(
+            Dim{1.0f},
+            Dim{0, static_cast<int>(results.size() * SearchResult_Height)}
+        );
+    }
+}
+
 int main() {
 
     Root app;
@@ -120,6 +187,7 @@ int main() {
     app.setBackgroundColor(backgroundColor)
     .setOnUpdate(on_update)
     .setOnMouseMove(on_mouse_move)
+    .setOnKeyPress(on_key_press)
     .setTitle("Black Mesa Music");
 
     sidebar.setSize(Dim{0, 200}, Dim{1.0f})
@@ -391,9 +459,13 @@ int main() {
     themesButton.setOnClick(on_themes_press);
     settingsButton.setOnClick(on_settings_press);
 
-    TextLabel home_page_title;
-    home_page_title.setSize(Dim{1.0f}, Dim{0, 200})
-    .setText("HOME")
+    search_bar.setSize(Dim{1.0f}, Dim{0, 60})
+    .setFontFile(fontPath + "LibraryWidget.ttf")
+    .setPlaceholder("Search...")
+    .setParent(sidebar_pages.at(0).get());
+
+    search_results.setSize(Dim{1.0f}, Dim{0, 240})
+    .setPosition(Dim{0}, Dim{0, 70})
     .setParent(sidebar_pages.at(0).get());
 
     update_pages();
