@@ -3,6 +3,12 @@
 #include "dep/mesasource/mesasource.hpp"
 #include "dep/nyuGUI-cpp/nyuGUI.hpp"
 #include <algorithm>
+#include <atomic>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <thread>
+#include <vector>
 
 const int MIN_SIDEBAR_W = 150;
 const int MAX_SIDEBAR_W = 400;
@@ -75,8 +81,114 @@ void on_play_button_press() {
     play_button_paused_image.setVisible(playing);
 }
 
+std::vector<std::unique_ptr<Widget>> search_result_widgets;
+std::vector<std::unique_ptr<TextLabel>> search_result_labels;
+
+void clear_search_results() {
+    search_result_labels.clear();
+    search_result_widgets.clear();
+    search_results.setCanvasSize(Dim{1.0f}, Dim{0, 0});
+}
+
+void populate_search_results(const std::vector<ms::SearchResult>& results) {
+    clear_search_results();
+
+    for (size_t i = 0; i < results.size(); ++i) {
+        const ms::SearchResult& track = results.at(i);
+
+        auto track_widget = std::make_unique<Widget>();
+        track_widget->setSize(Dim{1.0f}, Dim{0, SearchResult_Height})
+            .setPosition(Dim{0}, Dim{0, static_cast<int>(SearchResult_Height * i)})
+            .setBackgroundColor(sidebarHover)
+            .setParent(&search_results);
+        if (i % 2) {
+            track_widget->setBackgroundColor(lineColor);
+        }
+
+        auto track_name = std::make_unique<TextLabel>();
+        track_name->setSize(Dim{1.0f, -20}, Dim{0.5f})
+            .setPosition(Dim{0}, Dim{0.5f, -SearchResult_Height/2})
+            .setText(track.title)
+            .setTextColor(pressedColor)
+            .setFontFile(fontPath + "LibraryWidget.ttf")
+            .setAlign("left")
+            .setParent(track_widget.get());
+
+        search_result_widgets.push_back(std::move(track_widget));
+        search_result_labels.push_back(std::move(track_name));
+    }
+
+    search_results.setCanvasSize(
+        Dim{1.0f},
+        Dim{0, static_cast<int>(results.size() * SearchResult_Height)}
+    );
+}
+
+struct SearchJob {
+    unsigned id = 0;
+    std::string query;
+    std::vector<ms::SearchResult> results;
+    std::atomic<bool> done{false};
+    std::thread thread;
+};
+
+std::vector<std::unique_ptr<SearchJob>> search_jobs;
+unsigned latest_search_id = 0;
+
+void start_search(const std::string& query) {
+    auto job = std::make_unique<SearchJob>();
+    job->id = ++latest_search_id;
+    job->query = query;
+
+    SearchJob* raw = job.get();
+    job->thread = std::thread([raw]() {
+        try {
+            raw->results = ms::search(raw->query);
+        } catch (const std::exception& e) {
+            std::cerr << "search failed: " << e.what() << std::endl;
+        } catch (...) {
+            std::cerr << "search failed: unknown error" << std::endl;
+        }
+        raw->done.store(true, std::memory_order_release);
+    });
+
+    search_jobs.push_back(std::move(job));
+}
+
+void poll_search_jobs() {
+    for (auto it = search_jobs.begin(); it != search_jobs.end();) {
+        SearchJob& job = **it;
+
+        if (!job.done.load(std::memory_order_acquire)) {
+            ++it;
+            continue;
+        }
+
+        if (job.thread.joinable()) {
+            job.thread.join();
+        }
+
+        if (job.id == latest_search_id) {
+            populate_search_results(job.results);
+        }
+
+        it = search_jobs.erase(it);
+    }
+}
+
+void join_all_search_jobs() {
+    for (auto& job : search_jobs) {
+        if (job->thread.joinable()) {
+            job->thread.join();
+        }
+    }
+    search_jobs.clear();
+}
+
 void on_update() {
     SDL_GetWindowSize(window, &width, &height);
+
+    poll_search_jobs();
 
     if (sidebar_resize_hitbox.pressed_) {
         line.setBackgroundColor(pressedColor);
@@ -122,19 +234,9 @@ void on_mouse_move(float x, float) {
     }
 }
 
-std::vector<std::unique_ptr<Widget>> search_result_widgets;
-std::vector<std::unique_ptr<TextLabel>> search_result_labels;
-
-void clear_search_results() {
-    search_result_labels.clear();
-    search_result_widgets.clear();
-    search_results.setCanvasSize(Dim{1.0f}, Dim{0, 0});
-}
-
 void on_key_press(SDL_KeyboardEvent e) {
     if (!e.down) return;
 
-    // Close the search results explicitly with Escape.
     if (e.key == SDLK_ESCAPE) {
         searchResultsVisible = false;
         return;
@@ -145,36 +247,8 @@ void on_key_press(SDL_KeyboardEvent e) {
         clear_search_results();
         searchResultsVisible = true;
 
-        std::vector<ms::SearchResult> results = ms::search(search_bar.text);
-        for (size_t i = 0; i < results.size(); ++i) {
-            const ms::SearchResult& track = results.at(i);
-
-            auto track_widget = std::make_unique<Widget>();
-            track_widget->setSize(Dim{1.0f}, Dim{0, SearchResult_Height})
-                .setPosition(Dim{0}, Dim{0, static_cast<int>(SearchResult_Height * i)})
-                .setBackgroundColor(sidebarHover)
-                .setParent(&search_results);
-            if (i % 2) {
-                track_widget->setBackgroundColor(lineColor);
-            }
-
-            auto track_name = std::make_unique<TextLabel>();
-            track_name->setSize(Dim{1.0f, -20}, Dim{0.5f})
-                .setPosition(Dim{0}, Dim{0.5f, -SearchResult_Height/2})
-                .setText(track.title)
-                .setTextColor(pressedColor)
-                .setFontFile(fontPath + "LibraryWidget.ttf")
-                .setAlign("left")
-                .setParent(track_widget.get());
-
-            search_result_widgets.push_back(std::move(track_widget));
-            search_result_labels.push_back(std::move(track_name));
-        }
-
-        search_results.setCanvasSize(
-            Dim{1.0f},
-            Dim{0, static_cast<int>(results.size() * SearchResult_Height)}
-        );
+        std::string query = search_bar.text;
+        start_search(query);
     }
 }
 
@@ -472,6 +546,8 @@ int main() {
     show_page(0);
 
     app.run();
+
+    join_all_search_jobs();
 
     return 0;
 }
