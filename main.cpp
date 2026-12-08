@@ -4,8 +4,11 @@
 #include "dep/nyuGUI-cpp/nyuGUI.hpp"
 #include <algorithm>
 #include <atomic>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
@@ -54,6 +57,80 @@ int songBarWidth = 250;
 
 std::vector<std::unique_ptr<Widget>> sidebar_pages;
 
+struct CachedSearchResult {
+    ms::SearchResult track;
+    std::string cover_path;
+};
+
+struct SearchJob {
+    unsigned id = 0;
+    std::string query;
+    std::vector<CachedSearchResult> items;
+    std::atomic<bool> done{false};
+    std::thread thread;
+};
+
+std::vector<std::unique_ptr<SearchJob>> search_jobs;
+std::mutex search_jobs_mutex;
+unsigned latest_search_id = 0;
+
+static size_t write_to_file(void* ptr, size_t size, size_t nmemb, void* stream) {
+    auto* out = static_cast<std::ofstream*>(stream);
+    std::streamsize total_bytes = static_cast<std::streamsize>(size * nmemb);
+    out->write(static_cast<const char*>(ptr), total_bytes);
+    return out->good() ? static_cast<size_t>(total_bytes) : 0;
+}
+
+bool download_image(const std::string& url, const std::string& output_path) {
+    if (url.empty()) {
+        return false;
+    }
+
+    CURL* curl = curl_easy_init();
+    if (!curl) {
+        std::cerr << "Failed to initialize libcurl\n";
+        return false;
+    }
+
+    std::ofstream out(output_path, std::ios::binary);
+    if (!out.is_open()) {
+        std::cerr << "Failed to open output file: " << output_path << "\n";
+        curl_easy_cleanup(curl);
+        return false;
+    }
+
+    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_to_file);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &out);
+
+    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, "Mozilla/5.0");
+
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 30L);
+
+    CURLcode res = curl_easy_perform(curl);
+    long http_code = 0;
+    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_code);
+
+    curl_easy_cleanup(curl);
+    out.close();
+
+    if (res != CURLE_OK) {
+        std::cerr << "Download error: " << curl_easy_strerror(res) << "\n";
+        std::filesystem::remove(output_path);
+        return false;
+    }
+
+    if (http_code < 200 || http_code >= 300) {
+        std::cerr << "HTTP request failed with status: " << http_code << "\n";
+        std::filesystem::remove(output_path);
+        return false;
+    }
+
+    return true;
+}
+
 void update_pages() {
     for (auto& page : sidebar_pages) {
         page->setPosition(Dim{0, sidebarWidth + 1}, Dim{0});
@@ -82,107 +159,160 @@ void on_play_button_press() {
 }
 
 std::vector<std::unique_ptr<Widget>> search_result_widgets;
+std::vector<std::unique_ptr<Widget>> search_result_lines;
 std::vector<std::unique_ptr<TextLabel>> search_result_labels;
+std::vector<std::unique_ptr<TextLabel>> search_result_artist_labels;
+std::vector<std::unique_ptr<ImageLabel>> search_result_covers;
 
 void clear_search_results() {
+    search_result_lines.clear();
+    search_result_artist_labels.clear();
     search_result_labels.clear();
+    search_result_covers.clear();
     search_result_widgets.clear();
     search_results.setCanvasSize(Dim{1.0f}, Dim{0, 0});
 }
 
-void populate_search_results(const std::vector<ms::SearchResult>& results) {
+void populate_search_results(const std::vector<CachedSearchResult>& items) {
     clear_search_results();
 
-    for (size_t i = 0; i < results.size(); ++i) {
-        const ms::SearchResult& track = results.at(i);
+    for (size_t i = 0; i < items.size(); ++i) {
+        const ms::SearchResult& track = items[i].track;
+        const std::string& cover_output_path = items[i].cover_path;
+
+        std::cout << track.cover_url << "\n";
 
         auto track_widget = std::make_unique<Widget>();
         track_widget->setSize(Dim{1.0f}, Dim{0, SearchResult_Height})
             .setPosition(Dim{0}, Dim{0, static_cast<int>(SearchResult_Height * i)})
-            .setBackgroundColor(sidebarHover)
+            .setBackgroundColor(transparentBackground)
             .setParent(&search_results);
-        if (i % 2) {
-            track_widget->setBackgroundColor(lineColor);
-        }
 
         auto track_name = std::make_unique<TextLabel>();
-        track_name->setSize(Dim{1.0f, -20}, Dim{0.5f})
-            .setPosition(Dim{0}, Dim{0.5f, -SearchResult_Height/2})
+        track_name->setSize(Dim{1.0f, -(SearchResult_Height + 5)}, Dim{0.5f})
+            .setPosition(Dim{0, SearchResult_Height + 5}, Dim{0.5f, -SearchResult_Height / 2})
             .setText(track.title)
             .setTextColor(pressedColor)
+            .setBackgroundColor(transparentBackground)
             .setFontFile(fontPath + "LibraryWidget.ttf")
             .setAlign("left")
             .setParent(track_widget.get());
 
+        auto track_artist = std::make_unique<TextLabel>();
+        track_artist->setSize(Dim{1.0f, -(SearchResult_Height + 5)}, Dim{0.5f})
+            .setPosition(Dim{0, SearchResult_Height + 5}, Dim{1.0f, -SearchResult_Height / 2})
+            .setText(track.artist)
+            .setTextColor(pressedColor)
+            .setBackgroundColor(transparentBackground)
+            .setFontFile(fontPath + "LibraryWidget.ttf")
+            .setAlign("left")
+            .setParent(track_widget.get());
+
+        auto track_cover = std::make_unique<ImageLabel>();
+        track_cover->setSize(Dim{0, SearchResult_Height}, Dim{0, SearchResult_Height})
+            .setPosition(Dim{0, 2}, Dim{0})
+            .setParent(track_widget.get());
+
+        auto line7 = std::make_unique<Widget>();
+        line7->setSize(Dim{1.0f}, Dim{0, 1})
+            .setPosition(Dim{0}, Dim{1.0f, -1})
+            .setBackgroundColor(lineColor)
+            .setParent(track_widget.get());
+
+        if (!cover_output_path.empty()) {
+            track_cover->setImage(cover_output_path);
+        }
+
         search_result_widgets.push_back(std::move(track_widget));
         search_result_labels.push_back(std::move(track_name));
+        search_result_artist_labels.push_back(std::move(track_artist));
+        search_result_covers.push_back(std::move(track_cover));
+        search_result_lines.push_back(std::move(line7));
     }
 
     search_results.setCanvasSize(
         Dim{1.0f},
-        Dim{0, static_cast<int>(results.size() * SearchResult_Height)}
+        Dim{0, static_cast<int>(items.size() * SearchResult_Height)}
     );
 }
 
-struct SearchJob {
-    unsigned id = 0;
-    std::string query;
-    std::vector<ms::SearchResult> results;
-    std::atomic<bool> done{false};
-    std::thread thread;
-};
-
-std::vector<std::unique_ptr<SearchJob>> search_jobs;
-unsigned latest_search_id = 0;
-
 void start_search(const std::string& query) {
     auto job = std::make_unique<SearchJob>();
-    job->id = ++latest_search_id;
     job->query = query;
+
+    {
+        std::lock_guard<std::mutex> lock(search_jobs_mutex);
+        job->id = ++latest_search_id;
+    }
 
     SearchJob* raw = job.get();
     job->thread = std::thread([raw]() {
         try {
-            raw->results = ms::search(raw->query);
+            std::error_code ec;
+            std::filesystem::create_directories("cache/images", ec);
+
+            std::vector<ms::SearchResult> found = ms::search(raw->query);
+            raw->items.reserve(found.size());
+
+            for (const auto& track : found) {
+                std::string cover_path = "cache/images/" + track.id + ".jpg";
+                bool ok = std::filesystem::exists(cover_path, ec) ||
+                          download_image(track.cover_url, cover_path);
+                raw->items.push_back(CachedSearchResult{
+                    track,
+                    ok ? cover_path : std::string{}
+                });
+            }
         } catch (const std::exception& e) {
-            std::cerr << "search failed: " << e.what() << std::endl;
+            std::cerr << "search/download failed: " << e.what() << "\n";
         } catch (...) {
-            std::cerr << "search failed: unknown error" << std::endl;
+            std::cerr << "search/download failed: unknown error\n";
         }
         raw->done.store(true, std::memory_order_release);
     });
 
+    std::lock_guard<std::mutex> lock(search_jobs_mutex);
     search_jobs.push_back(std::move(job));
 }
 
 void poll_search_jobs() {
-    for (auto it = search_jobs.begin(); it != search_jobs.end();) {
-        SearchJob& job = **it;
+    std::vector<std::unique_ptr<SearchJob>> finished;
+    unsigned current_latest = 0;
 
-        if (!job.done.load(std::memory_order_acquire)) {
-            ++it;
-            continue;
+    {
+        std::lock_guard<std::mutex> lock(search_jobs_mutex);
+        current_latest = latest_search_id;
+        for (auto it = search_jobs.begin(); it != search_jobs.end();) {
+            if ((*it)->done.load(std::memory_order_acquire)) {
+                finished.push_back(std::move(*it));
+                it = search_jobs.erase(it);
+            } else {
+                ++it;
+            }
         }
+    }
 
-        if (job.thread.joinable()) {
-            job.thread.join();
+    for (auto& job : finished) {
+        if (job->thread.joinable()) {
+            job->thread.join();
         }
-
-        if (job.id == latest_search_id) {
-            populate_search_results(job.results);
+        if (job->id == current_latest) {
+            populate_search_results(job->items);
         }
-
-        it = search_jobs.erase(it);
     }
 }
 
 void join_all_search_jobs() {
-    for (auto& job : search_jobs) {
+    std::vector<std::unique_ptr<SearchJob>> remaining;
+    {
+        std::lock_guard<std::mutex> lock(search_jobs_mutex);
+        remaining = std::move(search_jobs);
+    }
+    for (auto& job : remaining) {
         if (job->thread.joinable()) {
             job->thread.join();
         }
     }
-    search_jobs.clear();
 }
 
 void on_update() {
@@ -536,9 +666,11 @@ int main() {
     search_bar.setSize(Dim{1.0f}, Dim{0, 60})
     .setFontFile(fontPath + "LibraryWidget.ttf")
     .setPlaceholder("Search...")
+    .setBackgroundColor(transparentBackground)
     .setParent(sidebar_pages.at(0).get());
 
     search_results.setSize(Dim{1.0f}, Dim{0, 240})
+    .setBackgroundColor(transparentBackground)
     .setPosition(Dim{0}, Dim{0, 70})
     .setParent(sidebar_pages.at(0).get());
 
