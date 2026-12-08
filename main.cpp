@@ -384,6 +384,8 @@ void on_key_press(SDL_KeyboardEvent e) {
 
 int main() {
 
+    std::filesystem::create_directories("cache/images");
+
     Root app;
 
     window = app.window;
