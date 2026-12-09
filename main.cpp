@@ -211,6 +211,7 @@ void populate_search_results(const std::vector<CachedSearchResult>& items) {
         auto track_cover = std::make_unique<ImageLabel>();
         track_cover->setSize(Dim{0, SearchResult_Height}, Dim{0, SearchResult_Height})
             .setPosition(Dim{0, 2}, Dim{0})
+            .setImage("icons/DefaultAlbumColor.svg")
             .setParent(track_widget.get());
 
         auto line7 = std::make_unique<Widget>();
@@ -671,7 +672,7 @@ int main() {
     .setBackgroundColor(transparentBackground)
     .setParent(sidebar_pages.at(0).get());
 
-    search_results.setSize(Dim{1.0f}, Dim{0, 240})
+    search_results.setSize(Dim{1.0f}, Dim{0, 300})
     .setBackgroundColor(transparentBackground)
     .setPosition(Dim{0}, Dim{0, 70})
     .setParent(sidebar_pages.at(0).get());
