@@ -1,6 +1,6 @@
 #include <SDL3/SDL.h>
 #include <curl/curl.h>
-#include "dep/mesasource/mesasource.hpp"
+#include "dep/mesasource/mesasource/mesasource.hpp"
 #include "dep/nyuGUI-cpp/nyuGUI.hpp"
 #include <algorithm>
 #include <atomic>

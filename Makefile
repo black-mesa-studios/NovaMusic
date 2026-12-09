@@ -21,7 +21,7 @@ update_dep:
 	@if [ -d dep/mesasource/.git ]; then \
 		git -C dep/mesasource pull --ff-only; \
 	else \
-		git clone https://github.com/Wjanek13/mesasource.git dep/mesasource; \
+		git clone https://github.com/black-mesa-studios/mesasource.git dep/mesasource; \
 	fi
 
 clean:
