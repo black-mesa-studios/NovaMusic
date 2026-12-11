@@ -143,6 +143,8 @@ std::vector<std::unique_ptr<TextLabel>> search_result_labels;
 std::vector<std::unique_ptr<TextLabel>> search_result_artist_labels;
 std::vector<std::unique_ptr<ImageLabel>> search_result_covers;
 
+std::vector<std::unique_ptr<TextLabel>> sidebar_labels;
+
 // ---------------------------------------------------------------------------
 // 4. Image download and search job helpers
 // ---------------------------------------------------------------------------
@@ -430,13 +432,26 @@ void style_resize_hitbox(TextButton& hitbox) {
 }
 
 // Applies the common look of the sidebar navigation buttons.
-void style_nav_button(TextButton& button) {
+void style_nav_button(TextButton& button, std::string text) {
     button.setSize(Dim{1.0f, -20}, Dim{0, 30})
         .setAlign("left")
-        .setFontFile(fontPath + "LibraryWidget.ttf")
         .setBackgroundColor(backgroundColor)
         .setHoverColor(sidebarHover)
         .setPressedColor(sidebarHover);
+
+    auto buttonTitle = std::make_unique<TextLabel>();
+
+    buttonTitle->setSize(Dim{1.0f}, Dim{1.0f})
+        .setPosition(Dim{0, 55}, Dim{0})
+        .setFontFile(fontPath + "LibraryWidget.ttf")
+        .setBackgroundColor(transparentBackground)
+        .setTextColor(pressedColor)
+        .setZIndex(10)
+        .setText(text)
+        .setAlign("left")
+        .setParent(&button);
+
+    sidebar_labels.push_back(std::move(buttonTitle));
 }
 
 // Applies the common look of the icons shown inside navigation buttons.
@@ -547,6 +562,8 @@ int main() {
     // ---- Runtime setup ---------------------------------------------------
     Root app;
     window = app.window;
+
+    SDL_SetWindowIcon(window, SDL_LoadPNG("assets/novamusic.png"));
 
     // Resolve bundled fonts/icons and create the cover cache directory.
     init_paths();
@@ -730,9 +747,8 @@ int main() {
 
     TextButton homeButton;
     homeButton.setPosition(Dim{0, 10}, Dim{0, 30})
-        .setText("Home")
         .setParent(&sidebar);
-    style_nav_button(homeButton);
+    style_nav_button(homeButton, "Home");
 
     ImageLabel homeImage;
     homeImage.setParent(&homeButton);
@@ -752,9 +768,8 @@ int main() {
 
     TextButton settingsButton;
     settingsButton.setPosition(Dim{0, 10}, Dim{1.0f, -170})
-        .setText("Settings")
         .setParent(&sidebar);
-    style_nav_button(settingsButton);
+    style_nav_button(settingsButton, "Settings");
 
     ImageLabel settingsImage;
     settingsImage.setParent(&settingsButton);
@@ -762,9 +777,8 @@ int main() {
 
     TextButton themesButton;
     themesButton.setPosition(Dim{0, 10}, Dim{1.0f, -210})
-        .setText("Themes")
         .setParent(&sidebar);
-    style_nav_button(themesButton);
+    style_nav_button(themesButton, "Themes");
 
     ImageLabel themesImage;
     themesImage.setParent(&themesButton);
@@ -772,9 +786,8 @@ int main() {
 
     TextButton pluginsButton;
     pluginsButton.setPosition(Dim{0, 10}, Dim{1.0f, -250})
-        .setText("Plugins")
         .setParent(&sidebar);
-    style_nav_button(pluginsButton);
+    style_nav_button(pluginsButton, "Plugins");
 
     ImageLabel pluginsImage;
     pluginsImage.setParent(&pluginsButton);
