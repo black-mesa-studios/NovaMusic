@@ -25,7 +25,7 @@
 // ---------------------------------------------------------------------------
 #include <SDL3/SDL.h>
 #include <curl/curl.h>
-#include "dep/mesasource/mesasource/mesasource.hpp"
+#include "dep/mesasource/mesasource.hpp"
 #include "dep/nyuGUI-cpp/nyuGUI.hpp"
 #include <algorithm>
 #include <atomic>
@@ -197,7 +197,6 @@ bool download_image(const std::string& url, const std::string& output_path) {
     }
 
     if (http_code < 200 || http_code >= 300) {
-        std::cerr << "HTTP request failed with status: " << http_code << "\n";
         std::filesystem::remove(output_path);
         return false;
     }
@@ -443,7 +442,7 @@ void style_nav_button(TextButton& button) {
 // Applies the common look of the icons shown inside navigation buttons.
 void style_nav_icon(ImageLabel& icon, const std::string& image_path) {
     icon.setSize(Dim{0, 50}, Dim{0.8f})
-        .setPosition(Dim{0, 100}, Dim{0.1f})
+        .setPosition(Dim{0, 0}, Dim{0.1f})
         .setScaleMode("fit")
         .setBackgroundColor(transparentBackground)
         .setImage(image_path);
