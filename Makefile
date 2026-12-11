@@ -1,16 +1,43 @@
 CXX := g++
-CXXFLAGS := -std=c++17 -Wall -Wextra -Idep/nyuGUI-cpp -Idep/mesasource -lSDL3 -lSDL3_image -lSDL3_ttf -lcurl
+CXXFLAGS := -std=c++17 -Wall -Wextra -Idep/nyuGUI-cpp -Idep/mesasource
+LDLIBS := -lSDL3 -lSDL3_image -lSDL3_ttf -lcurl -pthread
 
-.PHONY: all build update_dep clean
+BIN := novamusic
+DESKTOP := novamusic.desktop
+ICON := assets/novamusic.png
+ICON_NAME := novamusic
+APPDIR := AppDir
+
+.PHONY: all build run appimage update_dep clean_dep clean
 
 all: build
 
-build:
-	$(CXX) $(CXXFLAGS) main.cpp -o main
-run:
-	./main
+build: $(BIN)
+
+$(BIN): main.cpp
+	$(CXX) $(CXXFLAGS) main.cpp $(LDLIBS) -o $@
+
+run: build
+	./$(BIN)
+
+# Build a self-contained AppImage. Fonts and icons are placed in
+# usr/share/novamusic, which main.cpp discovers relative to the executable.
+# NO_STRIP works around linuxdeploy's old bundled strip, which cannot read the
+# .relr.dyn ELF section used by libraries on modern distributions.
+appimage: build
+	rm -rf $(APPDIR)
+	mkdir -p $(APPDIR)/usr/share/novamusic
+	cp -R fonts icons $(APPDIR)/usr/share/novamusic/
+	NO_STRIP=1 linuxdeploy --appdir $(APPDIR) \
+		--executable $(BIN) \
+		--desktop-file $(DESKTOP) \
+		--icon-file $(ICON) \
+		--icon-filename $(ICON_NAME) \
+		--output appimage
+
 clean_dep:
 	rm -rf dep/*
+
 update_dep:
 	@mkdir -p dep
 	@if [ -d dep/nyuGUI-cpp/.git ]; then \
@@ -25,4 +52,4 @@ update_dep:
 	fi
 
 clean:
-	rm -f main
+	rm -rf $(BIN) $(APPDIR) *.AppImage

@@ -1,3 +1,9 @@
-main
-nohup.out
+# Build artifacts
+novamusic
+AppDir/
+*.AppImage
+
+# Runtime data
 cache/images/*
+data/
+nohup.out
