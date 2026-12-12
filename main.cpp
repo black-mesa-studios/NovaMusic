@@ -560,10 +560,21 @@ void on_key_press(SDL_KeyboardEvent e) {
 // ---------------------------------------------------------------------------
 int main() {
     // ---- Runtime setup ---------------------------------------------------
+    SDL_SetHint(SDL_HINT_APP_ID, "novamusic");
+
     Root app;
     window = app.window;
 
-    SDL_SetWindowIcon(window, SDL_LoadPNG("assets/novamusic.png"));
+    const std::string windowIconPath = "./assets/novamusic.png";
+    SDL_Surface* winIcon = SDL_LoadPNG(windowIconPath.c_str());
+    if (!winIcon) {
+       std::cerr << "Failed to load window icon '" << windowIconPath << "': " << SDL_GetError() << '\n';
+    } else {
+       if (!SDL_SetWindowIcon(window, winIcon)) {
+           std::cerr << "Failed to set window icon: " << SDL_GetError() << '\n';
+       }
+       SDL_DestroySurface(winIcon);
+    }
 
     // Resolve bundled fonts/icons and create the cover cache directory.
     init_paths();
@@ -572,7 +583,7 @@ int main() {
         .setOnUpdate(on_update)
         .setOnMouseMove(on_mouse_move)
         .setOnKeyPress(on_key_press)
-        .setTitle("NovaMusic");
+        .setTitle("Nova Music");
 
     // ---- Sidebar container and its right-hand divider --------------------
     sidebar.setSize(Dim{0, sidebarWidth}, Dim{1.0f})
@@ -724,6 +735,66 @@ int main() {
         .setVisible(false)
         .setZIndex(2)
         .setParent(&playButton);
+
+    TextButton nextButton;
+    nextButton.setSize(Dim{0, 40}, Dim{0, 40})
+        .setPosition(Dim{0.5f, 40}, Dim{0.5f, -20})
+        .setParent(&now_playing_bar)
+        .setZIndex(0)
+        .setBackgroundColor(transparentBackground)
+        .setHoverColor(transparentBackground)
+        .setPressedColor(transparentBackground);
+
+    ImageLabel nextButtonImage;
+    nextButtonImage.setSize(Dim{1.0f}, Dim{1.0f})
+    .setImage(iconPath + "skip-forward.svg")
+    .setBackgroundColor(transparentBackground)
+    .setParent(&nextButton);
+
+    TextButton repeatButton;
+    repeatButton.setSize(Dim{0, 40}, Dim{0, 40})
+        .setPosition(Dim{0.5f, 100}, Dim{0.5f, -20})
+        .setParent(&now_playing_bar)
+        .setZIndex(0)
+        .setBackgroundColor(transparentBackground)
+        .setHoverColor(transparentBackground)
+        .setPressedColor(transparentBackground);
+
+    ImageLabel repeatButtonImage;
+    repeatButtonImage.setSize(Dim{1.0f}, Dim{1.0f})
+    .setImage(iconPath + "repeat.svg")
+    .setBackgroundColor(transparentBackground)
+    .setParent(&repeatButton);
+
+    TextButton backButton;
+    backButton.setSize(Dim{0, 40}, Dim{0, 40})
+        .setPosition(Dim{0.5f, -80}, Dim{0.5f, -20})
+        .setParent(&now_playing_bar)
+        .setZIndex(0)
+        .setBackgroundColor(transparentBackground)
+        .setHoverColor(transparentBackground)
+        .setPressedColor(transparentBackground);
+
+    ImageLabel backButtonImage;
+    backButtonImage.setSize(Dim{1.0f}, Dim{1.0f})
+    .setImage(iconPath + "skip-backward.svg")
+    .setBackgroundColor(transparentBackground)
+    .setParent(&backButton);
+
+    TextButton shuffleButton;
+    shuffleButton.setSize(Dim{0, 40}, Dim{0, 40})
+        .setPosition(Dim{0.5f, -130}, Dim{0.5f, -20})
+        .setParent(&now_playing_bar)
+        .setZIndex(0)
+        .setBackgroundColor(transparentBackground)
+        .setHoverColor(transparentBackground)
+        .setPressedColor(transparentBackground);
+
+    ImageLabel shuffleButtonImage;
+    shuffleButtonImage.setSize(Dim{1.0f}, Dim{1.0f})
+    .setImage(iconPath + "shuffle.svg")
+    .setBackgroundColor(transparentBackground)
+    .setParent(&shuffleButton);
 
     // Volume slider, right of center.
     Slider volume;
