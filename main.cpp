@@ -70,6 +70,8 @@ const HexColor lineColor             = fromHexRGB(0x3a4048);
 const HexColor sidebarHover          = fromHexRGB(0x232a35);
 const HexColor desaturated           = fromHexRGB(0x98a1ad);
 
+std::string sources[] = {"youtube", "itunes", "soundcloud", "deezer", "musicbrainz", "spotify"};
+
 // ---------------------------------------------------------------------------
 // 3. Shared UI state
 //
@@ -896,6 +898,44 @@ int main() {
     .setBackgroundColor(transparentBackground)
     .setPosition(Dim{0}, Dim{0, 70})
     .setParent(sidebar_pages.at(0).get());
+
+    TextLabel settingsLabel;
+    settingsLabel.setSize(Dim{1.0f}, Dim{0, 40})
+    .setText("Settings")
+    .setBackgroundColor(transparentBackground)
+    .setFontSize(30)
+    .setParent(sidebar_pages.at(3).get());
+
+    TextLabel sourcesLabel;
+    sourcesLabel.setSize(Dim{1.0f, -35}, Dim{0, 40})
+    .setPosition(Dim{0, 35}, Dim{0, 60})
+    .setText("Sources")
+    .setAlign("left")
+    .setBackgroundColor(transparentBackground)
+    .setFontSize(30)
+    .setParent(sidebar_pages.at(3).get());
+
+    TextLabel sourcesDescriptionLabel;
+    sourcesDescriptionLabel.setSize(Dim{1.0f, -35}, Dim{0, 40})
+    .setPosition(Dim{0, 35}, Dim{0, 100})
+    .setText("Select where your music comes from")
+    .setAlign("left")
+    .setBackgroundColor(transparentBackground)
+    .setFontSize(20)
+    .setParent(sidebar_pages.at(3).get());
+
+    std::vector<std::unique_ptr<TextButton>> settings_buttons;
+
+    int sources_size = sizeof(sources) / sizeof(sources[0]);
+    for (int i = 0; i < sources_size; ++i) {
+        auto button = std::make_unique<TextButton>();
+        button->setSize(Dim{1.0f / sources_size}, Dim{0, 50})
+        .setPosition(Dim{1.0f / sources_size * i}, Dim{0, 200})
+        .setText(sources[i])
+        .setParent(sidebar_pages.at(3).get());
+
+        settings_buttons.push_back(std::move(button));
+    }
 
     // ---- Initial layout and main loop ------------------------------------
     update_pages();
