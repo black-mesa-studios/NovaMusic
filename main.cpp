@@ -227,7 +227,14 @@ void start_search(const std::string& query) {
             std::filesystem::create_directories(cacheDir, ec);
 
             // Run the actual search, then cache each cover image locally.
-            std::vector<ms::SearchResult> found = ms::search(raw->query);
+            std::vector<ms::SearchResult> found;
+
+            std::vector<ms::SearchResult> yt_results = ms::search_youtube(raw->query);
+            std::vector<ms::SearchResult> sc_results = ms::search_soundcloud(raw->query);
+
+            found.insert(found.end(), yt_results.begin(), yt_results.end());
+            found.insert(found.end(), sc_results.begin(), sc_results.end());
+
             raw->items.reserve(found.size());
 
             for (const auto& track : found) {
@@ -270,10 +277,18 @@ void populate_search_results(const std::vector<CachedSearchResult>& items) {
         const std::string& cover_output_path = items[i].cover_path;
 
         // Row container, stacked vertically inside the scroll area.
-        auto track_widget = std::make_unique<Widget>();
+        auto track_widget = std::make_unique<TextButton>();
+
+        auto on_button_press = [track]() {
+            std::thread([track]() {
+                ms::download(track);
+            }).detach();
+        };
+
         track_widget->setSize(Dim{1.0f}, Dim{0, SEARCH_RESULT_HEIGHT})
             .setPosition(Dim{0}, Dim{0, static_cast<int>(SEARCH_RESULT_HEIGHT * i)})
             .setBackgroundColor(transparentBackground)
+            .setOnClick(on_button_press)
             .setParent(&search_results);
 
         // Song title (upper half of the row).
