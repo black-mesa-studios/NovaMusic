@@ -25,8 +25,9 @@
 // ---------------------------------------------------------------------------
 #include <SDL3/SDL.h>
 #include <curl/curl.h>
-#include "dep/mesasource/mesasource/mesasource.hpp"
-#include "dep/nyuGUI-cpp/nyuGUI.hpp"
+#include <mesasource.hpp>
+#include <nyuGUI.hpp>
+#include <miniaudio.h>
 #include <algorithm>
 #include <atomic>
 #include <filesystem>
@@ -70,7 +71,7 @@ const HexColor lineColor             = fromHexRGB(0x3a4048);
 const HexColor sidebarHover          = fromHexRGB(0x232a35);
 const HexColor desaturated           = fromHexRGB(0x98a1ad);
 
-std::string sources[] = {"youtube", "itunes", "soundcloud", "deezer", "musicbrainz", "spotify"};
+std::string sources[] = {"youtube", "soundcloud"};
 
 // ---------------------------------------------------------------------------
 // 3. Shared UI state

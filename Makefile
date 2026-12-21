@@ -1,5 +1,5 @@
 CXX := g++
-CXXFLAGS := -std=c++23 -Wall -Wextra -Idep/nyuGUI-cpp -Idep/mesasource
+CXXFLAGS := -std=c++23 -Wall -Wextra -Idep/nyuGUI-cpp -Idep/mesasource/mesasource -Idep/miniaudio
 LDLIBS := -lSDL3 -lSDL3_image -lSDL3_ttf -lcurl -pthread
 
 BIN := novamusic
@@ -40,6 +40,7 @@ clean_dep:
 
 update_dep:
 	@mkdir -p dep
+	@mkdir -p dep/miniaudio
 	@if [ -d dep/nyuGUI-cpp/.git ]; then \
 		git -C dep/nyuGUI-cpp pull --ff-only; \
 	else \
@@ -50,6 +51,8 @@ update_dep:
 	else \
 		git clone https://github.com/black-mesa-studios/mesasource.git dep/mesasource; \
 	fi
+
+	wget https://raw.githubusercontent.com/mackron/miniaudio/master/miniaudio.h -P ./dep/miniaudio/
 
 clean:
 	rm -rf $(BIN) $(APPDIR) *.AppImage
