@@ -1,6 +1,6 @@
 CXX := g++
 CXXFLAGS := -std=c++23 -Wall -Wextra -Idep/nyuGUI-cpp -Idep/mesasource/mesasource -Idep/miniaudio
-LDLIBS := -lSDL3 -lSDL3_image -lSDL3_ttf -lcurl -pthread
+LDLIBS := -lSDL3 -lSDL3_image -lSDL3_ttf -lcurl -pthread -ldl -lm
 
 BIN := novamusic
 DESKTOP := novamusic.desktop

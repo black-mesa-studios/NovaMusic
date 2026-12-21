@@ -27,7 +27,10 @@
 #include <curl/curl.h>
 #include <mesasource.hpp>
 #include <nyuGUI.hpp>
+
+#define MINIAUDIO_IMPLEMENTATION
 #include <miniaudio.h>
+
 #include <algorithm>
 #include <atomic>
 #include <filesystem>
@@ -577,6 +580,15 @@ void on_key_press(SDL_KeyboardEvent e) {
 // 7. main(): build the widget tree and run the app
 // ---------------------------------------------------------------------------
 int main() {
+    // initialize miniaudio
+
+    ma_engine engine;
+
+    if (ma_engine_init(nullptr, &engine) != MA_SUCCESS) {
+        std::cerr << "Failed to initialize audio engine\n";
+        return -1;
+    }
+
     // ---- Runtime setup ---------------------------------------------------
     SDL_SetHint(SDL_HINT_APP_ID, "novamusic");
 
@@ -961,6 +973,9 @@ int main() {
 
     // Make sure no background search thread outlives the application.
     join_all_search_jobs();
+
+    // close miniaudio
+    ma_engine_uninit(&engine);
 
     return 0;
 }
