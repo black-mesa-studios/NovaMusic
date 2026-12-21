@@ -51,8 +51,9 @@ update_dep:
 	else \
 		git clone https://github.com/black-mesa-studios/mesasource.git dep/mesasource; \
 	fi
-
-	wget https://raw.githubusercontent.com/mackron/miniaudio/master/miniaudio.h -P ./dep/miniaudio/
+	@if [ ! -f dep/miniaudio/miniaudio.h ]; then \
+		wget https://raw.githubusercontent.com/mackron/miniaudio/master/miniaudio.h -P ./dep/miniaudio/; \
+	fi
 
 clean:
 	rm -rf $(BIN) $(APPDIR) *.AppImage
