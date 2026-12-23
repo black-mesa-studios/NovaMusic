@@ -61,18 +61,25 @@ const int SEARCH_RESULT_HEIGHT = 60;
 // Resource locations, resolved at startup so the app also works from an
 // AppImage or a system-wide install (see init_paths below).
 std::filesystem::path assetRoot = ".";
-std::string fontPath = "fonts/";
-std::string iconPath = "icons/";
-std::filesystem::path cacheDir = "cache/images";
+std::string fontPath            = "fonts/";
+std::string iconPath            = "icons/";
+std::filesystem::path cacheDir  = "cache/images";
+std::filesystem::path tracksDir = "cache/tracks";
+std::string slash               = "/";
+std::string image_file_format   = ".jpg";
+std::string music_file_format   = ".mp3";
 
 // Theme colors used throughout the interface.
-const HexColor pressedColor          = fromHexRGB(0xFFFFFF);
-const HexColor hoveredColor          = fromHexRGB(0x888888);
-const HexColor backgroundColor       = fromHexRGB(0x14161a);
-const HexColor transparentBackground = fromHexRGBA(0x000000);
-const HexColor lineColor             = fromHexRGB(0x3a4048);
-const HexColor sidebarHover          = fromHexRGB(0x232a35);
-const HexColor desaturated           = fromHexRGB(0x98a1ad);
+const HexColor primaryColor            = fromHexRGB(0x4C8DFF);
+const HexColor pressedColor            = fromHexRGB(0xFFFFFF);
+const HexColor hoveredColor            = fromHexRGB(0x888888);
+const HexColor backgroundColor         = fromHexRGB(0x14161a);
+const HexColor lineColor               = fromHexRGB(0x3a4048);
+const HexColor sidebarHover            = fromHexRGB(0x232a35);
+const HexColor desaturated             = fromHexRGB(0x98a1ad);
+const HexColor timelineBackgroundColor = fromHexRGB(0xAAAAAA);
+const HexColor transparentBackground   = fromHexRGBA(0);
+const HexColor selectedColor           = fromHexRGBA(0xFFFFFF88);
 
 std::string sources[] = {"youtube", "soundcloud"};
 
@@ -85,7 +92,6 @@ std::string sources[] = {"youtube", "soundcloud"};
 
 // Main window handle, grabbed from the Root widget during startup and used by
 // the update / mouse handlers to query the current window size.
-SDL_Window* window = nullptr;
 
 // Vertical dividers and the two resizable panels.
 Widget sidebar;
@@ -93,25 +99,183 @@ Widget currentSongBar;
 Widget line;
 Widget line2;
 
+Widget timelineColorWidget;
+
 // Play button artwork. Only one of these two icons is visible at a time.
 ImageLabel play_button_paused_image;
 ImageLabel play_button_playing_image;
 
+// current song bar widgets
+ImageLabel album_cover;
+
 // Invisible strips used to drag the sidebar and current song bar edges.
 TextButton sidebar_resize_hitbox;
 TextButton currentSongBar_resize_hitbox;
+TextButton timeline;
+bool scrubbing = false;
+float scrubFraction = 0.0f; // 0.0 = start, 1.0 = end
 
+TextLabel title_big;
+TextLabel artist_big;
+TextLabel fullTime;
+TextLabel currentTime;
 // Search input and its scrollable result list (on the Home page).
 TextInput search_bar;
 ScrollingFrame search_results;
 
+SDL_Window* window = nullptr;
+
+// initialize the miniaudio engine
+ma_engine engine;
+ma_sound currentSound;
+int currentSongFullTime = 0;
+bool soundInitialized = false;
+std::mutex audioMutex;
+
 // Window dimensions, refreshed every frame.
-int width = 0;
+int width  = 0;
 int height = 0;
 
 // Playback / search UI state.
-bool playing = false;
+bool looped               = false;
+bool playing              = false;
 bool searchResultsVisible = false;
+
+float masterVolume = 0.5f;
+
+void on_volume_change(float v) {
+    std::lock_guard<std::mutex> lock(audioMutex);
+
+    masterVolume = v;
+
+    if (soundInitialized) {
+        ma_sound_set_volume(&currentSound, masterVolume);
+    }
+}
+
+void on_play_button_press() {
+    std::lock_guard<std::mutex> lock(audioMutex);
+
+    if (!soundInitialized) return;
+
+    if (playing) {
+        ma_sound_stop(&currentSound);
+        playing = false;
+    } else {
+        ma_sound_start(&currentSound);
+        playing = true;
+    }
+
+    play_button_playing_image.setVisible(playing);
+    play_button_paused_image.setVisible(!playing);
+}
+
+std::string formatTime(float duration) {
+    int totalSeconds = static_cast<int>(duration);
+
+    std::ostringstream ss;
+    ss << totalSeconds / 60 << ":"
+       << std::setfill('0') << std::setw(2) << totalSeconds % 60;
+
+    return ss.str();
+}
+
+// the list of tracks in queue
+
+std::vector<ms::SearchResult> tracks_queue;
+unsigned int track_number = 0;
+
+void reload_track() {
+    if (tracks_queue.empty()) {
+        std::cerr << "Track queue is empty!\n";
+        return;
+    }
+
+    track_number %= tracks_queue.size();
+    ms::SearchResult track = tracks_queue.at(track_number);
+
+    std::filesystem::path path =
+        tracksDir / (track.id + music_file_format);
+
+    if (!std::filesystem::exists(path)) {
+        std::cerr << "Audio file does not exist: "
+                  << path << "\n";
+        return;
+    }
+
+    ma_result result;
+    float length = 0.0f;
+    {
+        std::lock_guard<std::mutex> lock(audioMutex);
+
+        if (soundInitialized) {
+            ma_sound_uninit(&currentSound);
+            soundInitialized = false;
+        }
+
+        result = ma_sound_init_from_file(
+            &engine,
+            path.c_str(),
+            0,
+            nullptr,
+            nullptr,
+            &currentSound
+        );
+
+        if (result != MA_SUCCESS) {
+            std::cerr << "Failed to load audio: "
+                      << result << "\n";
+
+            playing = false;
+            return;
+        }
+
+        soundInitialized = true;
+
+        ma_sound_set_volume(&currentSound, masterVolume);
+        result = ma_sound_start(&currentSound);
+
+        if (result != MA_SUCCESS) {
+            std::cerr << "Failed to start audio: "
+                      << result << "\n";
+
+            ma_sound_uninit(&currentSound);
+            soundInitialized = false;
+            playing = false;
+            return;
+        }
+
+        playing = true;
+
+        ma_sound_get_length_in_seconds(&currentSound, &length);
+        currentSongFullTime = static_cast<int>(length);
+    }
+
+    album_cover.setImage(
+        (cacheDir / track.id).string() + image_file_format
+    );
+
+    artist_big.setText(track.artist);
+    title_big.setText(track.title);
+
+    fullTime.setText(formatTime(length));
+
+    play_button_playing_image.setVisible(playing);
+    play_button_paused_image.setVisible(!playing);
+}
+
+// the button for repeating the track
+TextButton repeatButton;
+void on_repeatButton_pressed() {
+    looped = !looped;
+    if (looped) {
+        repeatButton.setBackgroundColor(selectedColor)
+        .setHoverColor(selectedColor);
+    } else {
+        repeatButton.setBackgroundColor(transparentBackground)
+        .setHoverColor(transparentBackground);
+    }
+}
 
 // Current panel widths (kept in sync while the user drags a resize handle).
 int sidebarWidth = 200;
@@ -285,7 +449,13 @@ void populate_search_results(const std::vector<CachedSearchResult>& items) {
 
         auto on_button_press = [track]() {
             std::thread([track]() {
-                ms::download(track);
+                if (!std::filesystem::exists(static_cast<std::string>(tracksDir / (track.id + music_file_format)))) {
+                    ms::download(track);
+                }
+                tracks_queue.push_back(track);
+                track_number = tracks_queue.size() - 1;
+                reload_track();
+
             }).detach();
         };
 
@@ -495,21 +665,27 @@ void on_themes_press()   { show_page(2); }
 void on_settings_press() { show_page(3); }
 
 // Toggles playback state and swaps the play / pause icon.
-void on_play_button_press() {
-    playing = !playing;
-
-    play_button_playing_image.setVisible(!playing);
-    play_button_paused_image.setVisible(playing);
-}
 
 // Called once per frame by the GUI framework.
+void seek_to_fraction(float fraction) {
+    std::lock_guard<std::mutex> lock(audioMutex);
+    if (!soundInitialized) return;
+
+    ma_uint32 sampleRate = 0;
+    ma_uint64 totalFrames = 0;
+    if (ma_sound_get_data_format(&currentSound, nullptr, nullptr, &sampleRate, nullptr, 0) != MA_SUCCESS) return;
+    if (ma_sound_get_length_in_pcm_frames(&currentSound, &totalFrames) != MA_SUCCESS) return;
+
+    ma_sound_seek_to_pcm_frame(&currentSound, static_cast<ma_uint64>(fraction * totalFrames));
+
+    if (playing) ma_sound_start(&currentSound);
+}
+
 void on_update() {
     SDL_GetWindowSize(window, &width, &height);
 
-    // Pick up any finished background searches.
     poll_search_jobs();
 
-    // Highlight the divider while its resize handle is hovered / dragged.
     if (sidebar_resize_hitbox.pressed_) {
         line.setBackgroundColor(pressedColor);
     } else if (sidebar_resize_hitbox.hovered_) {
@@ -527,6 +703,50 @@ void on_update() {
     }
 
     search_results.setVisible(searchResultsVisible);
+
+        float position = 0.0f;
+    ma_sound_get_cursor_in_seconds(&currentSound, &position);
+
+    if (timeline.pressed_ && currentSongFullTime > 0) {
+        float mouseX = 0.0f;
+        SDL_GetMouseState(&mouseX, nullptr);
+
+        const float barX = width * 0.3f;
+        const float barW = width * 0.4f;
+
+        scrubbing = true;
+        scrubFraction = std::clamp((mouseX - barX) / barW, 0.0f, 1.0f);
+    } else if (scrubbing) {
+        scrubbing = false;
+        seek_to_fraction(scrubFraction);
+        position = scrubFraction * currentSongFullTime;
+    }
+
+    if (scrubbing) {
+        position = scrubFraction * currentSongFullTime;
+    }
+
+    float progress = 0.0f;
+    if (currentSongFullTime > 0) {
+        progress = std::clamp(position / currentSongFullTime, 0.0f, 1.0f);
+    }
+
+    currentTime.setText(formatTime(position));
+    timelineColorWidget.setSize(Dim{progress}, Dim{1.0f});
+}
+
+void on_next_button_pressed() {
+    track_number++;
+    reload_track();
+}
+
+void on_back_button_pressed() {
+    if (tracks_queue.empty()) return;
+
+    track_number = (track_number + tracks_queue.size() - 1)
+                   % tracks_queue.size();
+
+    reload_track();
 }
 
 // Handles dragging of the two panel resize handles.
@@ -581,8 +801,6 @@ void on_key_press(SDL_KeyboardEvent e) {
 // ---------------------------------------------------------------------------
 int main() {
     // initialize miniaudio
-
-    ma_engine engine;
 
     if (ma_engine_init(nullptr, &engine) != MA_SUCCESS) {
         std::cerr << "Failed to initialize audio engine\n";
@@ -651,7 +869,6 @@ int main() {
         .setBackgroundColor(lineColor);
 
     // Album art, title, artist, album and year.
-    ImageLabel album_cover;
     album_cover.setSize(Dim{0.9f}, Dim{0, 220})
         .setPosition(Dim{0.05f}, Dim{0, 11})
         .setImage(iconPath + "DefaultAlbumColor.svg")
@@ -659,7 +876,6 @@ int main() {
         .setBackgroundColor(backgroundColor)
         .setParent(&currentSongBar);
 
-    TextLabel title_big;
     title_big.setSize(Dim{0.9f}, Dim{0, 50})
         .setPosition(Dim{0.05f}, Dim{0, 245})
         .setText("Title")
@@ -675,7 +891,6 @@ int main() {
         .setParent(&currentSongBar)
         .setBackgroundColor(lineColor);
 
-    TextButton artist_big;
     artist_big.setSize(Dim{0.9f}, Dim{0, 25})
         .setPosition(Dim{0.05f}, Dim{0, 293})
         .setText("Artist")
@@ -728,6 +943,40 @@ int main() {
         .setBackgroundColor(backgroundColor)
         .setParent(&app);
 
+    Widget timelineBackground;
+    timelineBackground.setSize(Dim{0.4f}, Dim{0, 10})
+        .setPosition(Dim{0.3f}, Dim{0.75f, -3})
+        .setBackgroundColor(timelineBackgroundColor)
+        .setParent(&now_playing_bar);
+
+    timelineColorWidget.setBackgroundColor(primaryColor)
+        .setPosition(Dim{0.0f}, Dim{0.0f})
+        .setSize(Dim{1.0f}, Dim{1.0f})
+        .setParent(&timelineBackground);
+
+    timeline.setSize(Dim{1.0f}, Dim{1.0f})
+        .setZIndex(3)
+        .setBackgroundColor(transparentBackground)
+        .setHoverColor(transparentBackground)
+        .setPressedColor(transparentBackground)
+        .setParent(&timelineBackground);
+
+    currentTime.setText("0:00")
+    .setSize(Dim{0, 70}, Dim{0.75f})
+        .setPosition(Dim{0.3f, -70}, Dim{0.38f})
+        .setBackgroundColor(transparentBackground)
+        .setFontFile(fontPath + "Digits.ttf")
+        .setFontSize(24)
+        .setParent(&now_playing_bar);
+
+    fullTime.setText("0:00")
+        .setSize(Dim{0, 70}, Dim{0.75f})
+        .setPosition(Dim{0.7f}, Dim{0.38f})
+        .setBackgroundColor(transparentBackground)
+        .setFontFile(fontPath + "Digits.ttf")
+        .setFontSize(24)
+        .setParent(&now_playing_bar);
+
     Widget line6;
     line6.setSize(Dim{1.0f}, Dim{0, 1})
         .setBackgroundColor(lineColor)
@@ -736,7 +985,7 @@ int main() {
     // Play / pause button in the center of the bar.
     TextButton playButton;
     playButton.setSize(Dim{0, 40}, Dim{0, 40})
-        .setPosition(Dim{0.5f, -20}, Dim{0.5f, -20})
+        .setPosition(Dim{0.5f, -20}, Dim{0.4f, -20})
         .setOnClick(on_play_button_press)
         .setParent(&now_playing_bar)
         .setZIndex(0)
@@ -768,9 +1017,10 @@ int main() {
 
     TextButton nextButton;
     nextButton.setSize(Dim{0, 40}, Dim{0, 40})
-        .setPosition(Dim{0.5f, 40}, Dim{0.5f, -20})
+        .setPosition(Dim{0.5f, 40}, Dim{0.4f, -20})
         .setParent(&now_playing_bar)
         .setZIndex(0)
+        .setOnClick(on_next_button_pressed)
         .setBackgroundColor(transparentBackground)
         .setHoverColor(transparentBackground)
         .setPressedColor(transparentBackground);
@@ -781,11 +1031,11 @@ int main() {
     .setBackgroundColor(transparentBackground)
     .setParent(&nextButton);
 
-    TextButton repeatButton;
     repeatButton.setSize(Dim{0, 40}, Dim{0, 40})
-        .setPosition(Dim{0.5f, 100}, Dim{0.5f, -20})
+        .setPosition(Dim{0.5f, 100}, Dim{0.4f, -20})
         .setParent(&now_playing_bar)
         .setZIndex(0)
+        .setOnClick(on_repeatButton_pressed)
         .setBackgroundColor(transparentBackground)
         .setHoverColor(transparentBackground)
         .setPressedColor(transparentBackground);
@@ -798,9 +1048,10 @@ int main() {
 
     TextButton backButton;
     backButton.setSize(Dim{0, 40}, Dim{0, 40})
-        .setPosition(Dim{0.5f, -80}, Dim{0.5f, -20})
+        .setPosition(Dim{0.5f, -80}, Dim{0.4f, -20})
         .setParent(&now_playing_bar)
         .setZIndex(0)
+        .setOnClick(on_back_button_pressed)
         .setBackgroundColor(transparentBackground)
         .setHoverColor(transparentBackground)
         .setPressedColor(transparentBackground);
@@ -813,7 +1064,7 @@ int main() {
 
     TextButton shuffleButton;
     shuffleButton.setSize(Dim{0, 40}, Dim{0, 40})
-        .setPosition(Dim{0.5f, -130}, Dim{0.5f, -20})
+        .setPosition(Dim{0.5f, -130}, Dim{0.4f, -20})
         .setParent(&now_playing_bar)
         .setZIndex(0)
         .setBackgroundColor(transparentBackground)
@@ -830,8 +1081,9 @@ int main() {
     Slider volume;
     volume.setSize(Dim{0, 100}, Dim{0.8f})
         .setPosition(Dim{0.8f}, Dim{0.1f})
-        .setRange(0.0f, 100.0f)
-        .setValue(50.0f)
+        .setRange(0.0f, 1.0f)
+        .setOnChange(on_volume_change)
+        .setValue(0.5f)
         .setParent(&now_playing_bar);
 
     // ---- Sidebar: library section ----------------------------------------

@@ -1,5 +1,5 @@
 CXX := g++
-CXXFLAGS := -std=c++23 -Wall -Wextra -Idep/nyuGUI-cpp -Idep/mesasource/mesasource -Idep/miniaudio
+CXXFLAGS := -std=c++23 -Wall -Wextra -Idep/nyuGUI-cpp -Idep/mesasource/mesasource -Idep/miniaudio -g
 LDLIBS := -lSDL3 -lSDL3_image -lSDL3_ttf -lcurl -pthread -ldl -lm
 
 BIN := novamusic
