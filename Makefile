@@ -57,3 +57,5 @@ update_dep:
 
 clean:
 	rm -rf $(BIN) $(APPDIR) *.AppImage
+clean_cache:
+	rm -rf cache/tracks/* cache/images/*
